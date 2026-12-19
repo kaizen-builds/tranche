@@ -4,7 +4,8 @@ import { prepareBid, suggestEscrow } from "@tranche/demo";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { chain } from "../lib/rpc.ts";
 import { latestRoundOnChain, loadConfig, loadRound, isEligible, usdcBalance, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
-import { loadSandbox, fundInvestor } from "../lib/sandbox.ts";
+import { fundInvestor } from "../lib/sandbox.ts";
+import { useDesk } from "../lib/useDesk.ts";
 import { browserProver } from "../lib/prover.ts";
 import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
 import { parseUsd, usdc, timeLeft } from "../lib/format.ts";
@@ -16,7 +17,7 @@ interface MyBid { book: string; round: number; bidder: string; price: string; qt
 const myBids = (): MyBid[] => JSON.parse(localStorage.getItem(MINE) ?? "[]");
 
 export function Invest(props: { book?: string; round?: string } = {}) {
-  const sb = loadSandbox();
+  const { sb, notice } = useDesk();
   const [signer, setSigner] = useState<Signer | null>(null);
   const [book, setBook] = useState(props.book ?? sb?.book ?? DEPLOYMENT.contracts.tranche_book);
   const [roundId, setRoundId] = useState(props.round ?? String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
@@ -33,6 +34,13 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   const [loadError, setLoadError] = useState<unknown>(null);
 
   // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
+  // A stale desk was cleared: don't keep pointing at its book.
+  useEffect(() => {
+    if (!notice || props.book) return;
+    setBook(DEPLOYMENT.contracts.tranche_book);
+    void latestRoundOnChain(DEPLOYMENT.contracts.tranche_book).then((r) => r > 0 && setRoundId(String(r)), () => {});
+  }, [notice]);
+
   // With no desk and no round in the link, start on the main book's newest round, read from the chain.
   useEffect(() => {
     if (props.round || sb) return;
@@ -113,6 +121,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
         Your price and quantity never leave this browser in the clear. It commits to the bid, proves it is valid in zero
         knowledge, and encrypts it to the settler and auditor. Your escrow is rounded, so it doesn't give your bid away.
       </PageHead>
+      {notice && <p className="restored" role="status">{notice}</p>}
 
       <div className="grid2">
         <div className="card">

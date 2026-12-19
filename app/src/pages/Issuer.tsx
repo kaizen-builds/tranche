@@ -1,14 +1,23 @@
 import { useEffect, useState } from "react";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { chain } from "../lib/rpc.ts";
-import { addDemoInvestors, loadSandbox, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
+import { useDesk } from "../lib/useDesk.ts";
+import { addDemoInvestors, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
 import { loadRound, statusLabel, type ResultView, type RoundView } from "../lib/book.ts";
 import { parseUsd, roundInputProblem, timeLeft, usdc } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
 import { Coins, Doc, Shield, Users, Check } from "../icons.tsx";
 
 export function Issuer() {
-  const [sb, setSb] = useState<Sandbox | null>(loadSandbox);
+  const desk = useDesk();
+  const { sb } = desk;
+  const [forgot, setForgot] = useState<string | null>(null);
+  const notice = forgot ?? desk.notice;
+  const setSb = (s: Sandbox | null) => {
+    setForgot(null);
+    desk.setSb(s);
+  };
+  const [confirmForget, setConfirmForget] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -33,6 +42,7 @@ export function Issuer() {
           Your browser sets up a private desk on Stellar testnet in about 30 seconds. Then open a round, approve
           investors, and run the settler yourself.
         </PageHead>
+        {notice && <p className="restored" role="status">{notice}</p>}
         <section className="launch" data-reveal>
           <ul className="plan four">
             <li><span><Coins size={18} /></span><b>Your tTBILL</b><small>OpenZeppelin token, 1,000,000 minted to you</small></li>
@@ -78,9 +88,15 @@ export function Issuer() {
         ))}
       </section>
       <p className="fine">
-        <button className="ghost small" onClick={() => { if (confirm("Forget this desk? Its contracts stay on testnet.")) { resetSandbox(); setSb(null); } }}>
-          Forget this desk
-        </button>
+        {confirmForget ? (
+          <>
+            Forget this desk? Its contracts stay on testnet, but this browser drops its keys.{" "}
+            <button className="ghost small" onClick={() => { resetSandbox(); desk.setSb(null); setConfirmForget(false); setForgot("Desk forgotten. Its keys are gone from this browser; its contracts stay on testnet."); window.scrollTo(0, 0); }}>Yes, forget it</button>{" "}
+            <button className="ghost small" onClick={() => setConfirmForget(false)}>Cancel</button>
+          </>
+        ) : (
+          <button className="ghost small" onClick={() => setConfirmForget(true)}>Forget this desk</button>
+        )}
       </p>
     </>
   );
@@ -228,7 +244,7 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
       </ol>
       <div className="actions">
         <a className="button ghost small" href={`#/round/${sb.book}/${id}`}>Public page</a>
-        <a className="button ghost small" href={`#/auditor?book=${sb.book}&round=${id}&key=${sb.auditorSeedHex}`}>Audit</a>
+        <a className="button ghost small" href={`#/auditor?book=${sb.book}&round=${id}`}>Audit</a>
         {round.status === 0 && closed && (
           <button
             className="primary small"

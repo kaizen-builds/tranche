@@ -13,6 +13,7 @@ import { Settler } from "@tranche/settler";
 import { DEPLOYMENT, NET } from "./env.ts";
 import { chain } from "./rpc.ts";
 import { proveClear } from "./prover.ts";
+import { InputError, loadConfig } from "./book.ts";
 import type { Signer } from "./wallet.ts";
 
 export { ASSET_UNIT, loadSandbox, saveSandbox, resetSandbox, type Sandbox, type SandboxRound } from "./sandbox-data.ts";
@@ -109,4 +110,30 @@ export async function addDemoInvestors(s: Sandbox, n: number, progress: Progress
 
 export async function sandboxSettler(s: Sandbox, log: (m: string) => void) {
   return new Settler(chain, s.book, await keypairFromSeed(fromHex(s.settlerSeedHex)), Keypair.fromSecret(s.settlerAccountSecret), log, proveClear);
+}
+
+/**
+ * Checks a saved desk against its book on-chain. A desk saved by an older version of the site can
+ * point at old verifiers or hold keys in an old format, and then every action fails with a raw
+ * error. Returns a reason if the desk can't work, or null if it can (or if testnet couldn't be
+ * reached: a flaky RPC is no reason to throw a desk away).
+ */
+export async function checkDesk(s: Sandbox): Promise<string | null> {
+  try {
+    if (!s.book || !s.settlerSeedHex || !s.auditorSeedHex || !s.issuerSecret) return "it is missing keys";
+    let cfg;
+    try {
+      cfg = await loadConfig(s.book);
+    } catch (e) {
+      if (e instanceof InputError) return "its book contract is gone from testnet";
+      return null;
+    }
+    if (cfg.verifier_bid !== DEPLOYMENT.contracts.verifier_bid) return "its book uses an older proof verifier";
+    const [settler, auditor] = await Promise.all([keypairFromSeed(fromHex(s.settlerSeedHex)), keypairFromSeed(fromHex(s.auditorSeedHex))]);
+    if (toHex(new Uint8Array(cfg.settler_pubkey)) !== toHex(settler.publicKey)) return "its settler key doesn't match its book";
+    if (toHex(new Uint8Array(cfg.auditor_pubkey)) !== toHex(auditor.publicKey)) return "its auditor key doesn't match its book";
+    return null;
+  } catch {
+    return "its saved keys can't be read";
+  }
 }
