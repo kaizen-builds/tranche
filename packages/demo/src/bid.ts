@@ -1,9 +1,10 @@
 import type { ClearProver } from "@tranche/settler";
-import { commitment, randomSalt, sealOpening, toBytes32, addrField, type Opening } from "@tranche/core";
+import { commitment, randomSalt, encryptOpening, toBytes32, addrField, type Opening } from "@tranche/core";
+import type { BidProofInput } from "@tranche/settler";
 
 /** Generates Groth16 proofs; implemented in Node by settler/src/prover.ts and in the browser by the app. */
 export interface Prover {
-  proveBid(input: { opening: Opening; commitment: bigint; roundId: number; addrField: bigint; escrow: bigint; reserve: bigint; supply: bigint }): Promise<Uint8Array>;
+  proveBid(input: BidProofInput): Promise<Uint8Array>;
   /** Clearing prover handed to the Settler (Zk mode). */
   proveClear?: ClearProver;
 }
@@ -31,8 +32,14 @@ export async function prepareBid(p: {
 }): Promise<PreparedBid> {
   const opening = { price: p.price, qty: p.qty, salt: randomSalt() };
   const c = await commitment(opening, p.bidder, p.roundId);
+  // Verifiable encryption: the proof below shows these ciphertexts hold this exact opening.
+  const encS = await encryptOpening(opening, p.settlerPub);
+  const encA = await encryptOpening(opening, p.auditorPub);
   const proof = p.prover
-    ? await p.prover.proveBid({ opening, commitment: c, roundId: p.roundId, addrField: addrField(p.bidder), escrow: p.escrow, reserve: p.reserve, supply: p.supply })
+    ? await p.prover.proveBid({
+        opening, commitment: c, roundId: p.roundId, addrField: addrField(p.bidder), escrow: p.escrow, reserve: p.reserve, supply: p.supply,
+        settlerPub: p.settlerPub, auditorPub: p.auditorPub, encSettler: encS.bytes, encAuditor: encA.bytes, rSettler: encS.r, rAuditor: encA.r,
+      })
     : new Uint8Array();
   return {
     opening,
@@ -42,8 +49,8 @@ export async function prepareBid(p: {
       commitment: Buffer.from(toBytes32(c)),
       escrow: p.escrow,
       proof: Buffer.from(proof),
-      enc_settler: Buffer.from(await sealOpening(opening, p.settlerPub)),
-      enc_auditor: Buffer.from(await sealOpening(opening, p.auditorPub)),
+      enc_settler: Buffer.from(encS.bytes),
+      enc_auditor: Buffer.from(encA.bytes),
     },
   };
 }

@@ -5,7 +5,7 @@
 // @ts-ignore: snarkjs ships no types
 import * as snarkjs from "snarkjs";
 import { N_SLOTS } from "@tranche/clearing";
-import { addrField, toBytes32, type Opening } from "@tranche/core";
+import { addrField, ciphertextFields, decodePoint, toBytes32, type Opening } from "@tranche/core";
 
 export interface Artifacts {
   wasm: string;
@@ -34,7 +34,17 @@ export interface BidProofInput {
   escrow: bigint;
   reserve: bigint;
   supply: bigint;
+  /** Recipient public keys (64 bytes each), as stored in the book's config. */
+  settlerPub: Uint8Array;
+  auditorPub: Uint8Array;
+  /** The two 160-byte ciphertexts and the ephemeral scalars that made them. */
+  encSettler: Uint8Array;
+  encAuditor: Uint8Array;
+  rSettler: bigint;
+  rAuditor: bigint;
 }
+
+const strs = (xs: bigint[]) => xs.map(String);
 
 export function bidWitnessInput(i: BidProofInput) {
   return {
@@ -47,6 +57,12 @@ export function bidWitnessInput(i: BidProofInput) {
     price: i.opening.price.toString(),
     qty: i.opening.qty.toString(),
     salt: i.opening.salt.toString(),
+    settler_pk: strs(decodePoint(i.settlerPub)),
+    auditor_pk: strs(decodePoint(i.auditorPub)),
+    enc_settler: strs(ciphertextFields(i.encSettler)),
+    enc_auditor: strs(ciphertextFields(i.encAuditor)),
+    r_settler: i.rSettler.toString(),
+    r_auditor: i.rAuditor.toString(),
   };
 }
 

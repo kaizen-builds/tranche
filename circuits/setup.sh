@@ -16,8 +16,11 @@ if [ ! -f "$PTAU" ]; then
   $SNARK powersoftau prepare phase2 build/tmp/pot14_beacon.ptau "$PTAU"
 fi
 
-for c in bid_validity clear; do
-  circom $c.circom --r1cs --wasm --sym -l ../node_modules -o build
+# Usage: circuits/setup.sh [circuit...]   (default: both)
+CIRCUITS=("$@"); [ ${#CIRCUITS[@]} -eq 0 ] && CIRCUITS=(bid_validity clear)
+for c in "${CIRCUITS[@]}"; do
+  # --O2 folds linear constraints away (bid_validity: 17,749 -> 8,433), so 2^14 is enough.
+  circom $c.circom --O2 --r1cs --wasm --sym -l ../node_modules -o build
   $SNARK groth16 setup build/$c.r1cs "$PTAU" build/tmp/${c}_0.zkey
   $SNARK zkey contribute build/tmp/${c}_0.zkey build/tmp/${c}_1.zkey --name="tranche local" -e="$(ent)"
   $SNARK zkey beacon build/tmp/${c}_1.zkey build/$c.zkey "$(ent)" 10 -n="tranche phase2 beacon"

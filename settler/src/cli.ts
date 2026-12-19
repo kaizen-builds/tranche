@@ -2,7 +2,7 @@
 // Settler CLI: finalize (with a Groth16 clearing proof in Zk mode, or on-chain
 // reveals in Reveal mode) and settle a round of the deployed tranche_book.
 //   npm run settle -- --round 3 [--from-ledger N] [--dry-run]
-// Env: SETTLER_SECRET (X25519 seed, hex), SETTLER_ACCOUNT_SECRET (pays fees).
+// Env: SETTLER_SECRET (32-byte seed, hex; derives the Baby Jubjub key), SETTLER_ACCOUNT_SECRET (pays fees).
 import { parseArgs } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Chain, loadNet } from "@tranche/chain";

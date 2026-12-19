@@ -25,8 +25,10 @@ pub struct Config {
     pub verifier_bid: Address,
     pub verifier_clear: Address,
     pub usdc: Address,
-    pub settler_pubkey: BytesN<32>,
-    pub auditor_pubkey: BytesN<32>,
+    /// Baby Jubjub public keys, x || y (32 bytes each, big-endian). Bids are encrypted to them,
+    /// and the bid proof shows the ciphertexts hold the committed opening.
+    pub settler_pubkey: BytesN<64>,
+    pub auditor_pubkey: BytesN<64>,
 }
 
 #[contracttype]

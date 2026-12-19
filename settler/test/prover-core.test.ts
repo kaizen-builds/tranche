@@ -14,8 +14,21 @@ test("proof encoding is A || B (c1 before c0) || C, 256 bytes", () => {
 });
 
 test("bid witness carries every signal as a decimal string", () => {
-  const w = bidWitnessInput({ opening: { price: 9_900_000n, qty: 400n, salt: 42n }, commitment: 5n, roundId: 3, addrField: 6n, escrow: 7n, reserve: 8n, supply: 1000n });
-  assert.deepEqual(w, { commitment: "5", round_id: "3", addr_field: "6", escrow: "7", reserve: "8", supply: "1000", price: "9900000", qty: "400", salt: "42" });
+  const fields = (...xs: number[]) => {
+    const b = new Uint8Array(32 * xs.length);
+    xs.forEach((x, i) => (b[32 * i + 31] = x));
+    return b;
+  };
+  const w = bidWitnessInput({
+    opening: { price: 9_900_000n, qty: 400n, salt: 42n }, commitment: 5n, roundId: 3, addrField: 6n, escrow: 7n, reserve: 8n, supply: 1000n,
+    settlerPub: fields(10, 11), auditorPub: fields(12, 13), encSettler: fields(20, 21, 22, 23, 24), encAuditor: fields(30, 31, 32, 33, 34), rSettler: 99n, rAuditor: 98n,
+  });
+  assert.deepEqual(w, {
+    commitment: "5", round_id: "3", addr_field: "6", escrow: "7", reserve: "8", supply: "1000", price: "9900000", qty: "400", salt: "42",
+    settler_pk: ["10", "11"], auditor_pk: ["12", "13"],
+    enc_settler: ["20", "21", "22", "23", "24"], enc_auditor: ["30", "31", "32", "33", "34"],
+    r_settler: "99", r_auditor: "98",
+  });
 });
 
 test("clear witness zeroes inactive slots and rejects the wrong slot count", () => {

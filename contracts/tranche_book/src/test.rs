@@ -87,8 +87,8 @@ fn setup<'a>() -> Fx<'a> {
             vbid.clone(),
             vclear.clone(),
             usdc_sac.address(),
-            BytesN::from_array(&env, &[1u8; 32]),
-            BytesN::from_array(&env, &[2u8; 32]),
+            BytesN::from_array(&env, &[1u8; 64]),
+            BytesN::from_array(&env, &[2u8; 64]),
         ),
     );
     Fx {
@@ -123,7 +123,7 @@ impl<'a> Fx<'a> {
     }
 
     fn submit(&self, round: u32, b: &B) -> u32 {
-        let enc = Bytes::from_array(&self.env, &[7u8; 96]);
+        let enc = Bytes::from_array(&self.env, &[7u8; 160]);
         self.book.submit_bid(&round, &b.who, &self.commit(round, b), &b.escrow, &Bytes::new(&self.env), &enc, &enc)
     }
 
@@ -457,7 +457,7 @@ fn zk_submit_passes_contract_built_public_inputs_and_rejects_bad_proof() {
     let b = f.bidder(r, usd(1.0), 10, 12 * UNIT);
     f.submit(r, &b);
     let last = f.vbid.last();
-    assert_eq!(last.len(), 6);
+    assert_eq!(last.len(), 20);
     let c = f.commit(r, &b);
     assert_eq!(last.get(0).unwrap(), crypto::to_u256(&f.env, &c));
     assert_eq!(last.get(1).unwrap(), U256::from_u32(&f.env, r));
@@ -465,11 +465,25 @@ fn zk_submit_passes_contract_built_public_inputs_and_rejects_bad_proof() {
     assert_eq!(last.get(3).unwrap(), U256::from_u128(&f.env, b.escrow as u128));
     assert_eq!(last.get(4).unwrap(), U256::from_u128(&f.env, usd(0.95) as u128));
     assert_eq!(last.get(5).unwrap(), U256::from_u32(&f.env, 1000));
+    // settler key x, y, auditor key x, y, then the two ciphertexts (5 elements each)
+    assert_eq!(last.get(6).unwrap(), U256::from_be_bytes(&f.env, &Bytes::from_array(&f.env, &[1u8; 32])));
+    assert_eq!(last.get(9).unwrap(), U256::from_be_bytes(&f.env, &Bytes::from_array(&f.env, &[2u8; 32])));
+    for i in 10..20 {
+        assert_eq!(last.get(i).unwrap(), U256::from_be_bytes(&f.env, &Bytes::from_array(&f.env, &[7u8; 32])));
+    }
+
+    // a ciphertext of the wrong length or with an element >= r is refused before the verifier
+    let b3 = f.bidder(r, usd(1.0), 10, 12 * UNIT);
+    let short = Bytes::from_array(&f.env, &[7u8; 96]);
+    let fat = Bytes::from_array(&f.env, &[0xffu8; 160]);
+    let none = Bytes::new(&f.env);
+    assert_eq!(f.book.try_submit_bid(&r, &b3.who, &f.commit(r, &b3), &b3.escrow, &none, &short, &short), Err(Ok(se(Error::InvalidParams))));
+    assert_eq!(f.book.try_submit_bid(&r, &b3.who, &f.commit(r, &b3), &b3.escrow, &none, &fat, &fat), Err(Ok(se(Error::InvalidParams))));
 
     f.vbid.set_ok(&false);
     let b2 = f.bidder(r, usd(1.0), 10, 12 * UNIT);
-    let enc = Bytes::new(&f.env);
-    assert_eq!(f.book.try_submit_bid(&r, &b2.who, &f.commit(r, &b2), &b2.escrow, &enc, &enc, &enc), Err(Ok(se(Error::BadProof))));
+    let enc = Bytes::from_array(&f.env, &[7u8; 160]);
+    assert_eq!(f.book.try_submit_bid(&r, &b2.who, &f.commit(r, &b2), &b2.escrow, &Bytes::new(&f.env), &enc, &enc), Err(Ok(se(Error::BadProof))));
     // nothing moved
     assert_eq!(f.usdc.balance(&b2.who), 10_000 * UNIT);
 }

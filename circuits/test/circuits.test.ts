@@ -8,7 +8,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 // @ts-ignore
 import * as snarkjs from "snarkjs";
 import { clear, inputFromJson } from "@tranche/clearing";
-import { addrField, commitment, randomSalt } from "@tranche/core";
+import { addrField, commitment, randomSalt, encryptOpening, keypairFromSeed, openSealed } from "@tranche/core";
 import { ARTIFACTS, bidWitnessInput, clearWitnessInput, prove, shutdownProver } from "@tranche/settler/prover";
 
 after(shutdownProver);
@@ -52,18 +52,34 @@ const vectors = JSON.parse(readFileSync(new URL("../../vectors/clearing.json", i
 
 // ------------------------------------------------------------------ bid validity
 
-async function bidInput(over: Partial<{ price: bigint; qty: bigint; escrow: bigint; reserve: bigint; supply: bigint }> = {}) {
+const settlerKp = await keypairFromSeed(new Uint8Array(32).fill(1));
+const auditorKp = await keypairFromSeed(new Uint8Array(32).fill(2));
+
+async function bidInput(
+  over: Partial<{ price: bigint; qty: bigint; escrow: bigint; reserve: bigint; supply: bigint }> = {},
+  /** Lets a test encrypt a different opening for one recipient than the one committed. */
+  encOpening?: { price: bigint; qty: bigint; salt: bigint },
+) {
   const price = over.price ?? 9_900_000n;
   const qty = over.qty ?? 400n;
   const opening = { price, qty, salt: randomSalt() };
   const c = await commitment(opening, bidders[0], ROUND);
-  return bidWitnessInput({ opening, commitment: c, roundId: ROUND, addrField: addrField(bidders[0]), escrow: over.escrow ?? price * qty, reserve: over.reserve ?? 9_500_000n, supply: over.supply ?? 1000n });
+  const encS = await encryptOpening(opening, settlerKp.publicKey);
+  const encA = await encryptOpening(encOpening ?? opening, auditorKp.publicKey);
+  return bidWitnessInput({
+    opening, commitment: c, roundId: ROUND, addrField: addrField(bidders[0]), escrow: over.escrow ?? price * qty, reserve: over.reserve ?? 9_500_000n, supply: over.supply ?? 1000n,
+    settlerPub: settlerKp.publicKey, auditorPub: auditorKp.publicKey, encSettler: encS.bytes, encAuditor: encA.bytes, rSettler: encS.r, rAuditor: encA.r,
+  });
 }
 
-test("bid: valid bid proves and verifies with 6 public inputs in contract order", async () => {
+test("bid: valid bid proves and verifies with 20 public inputs in contract order", async () => {
   const input = await bidInput();
   const p = await prove("bid", input);
-  assert.deepEqual(p.publicSignals, [input.commitment, input.round_id, input.addr_field, input.escrow, input.reserve, input.supply]);
+  assert.deepEqual(p.publicSignals, [
+    input.commitment, input.round_id, input.addr_field, input.escrow, input.reserve, input.supply,
+    ...input.settler_pk, ...input.auditor_pk, ...input.enc_settler, ...input.enc_auditor,
+  ]);
+  console.log(`    bid proof: ${p.ms} ms`);
   assert.ok(await snarkjs.groth16.verify(vk.bid, p.publicSignals, p.raw));
   const tampered = [...p.publicSignals];
   tampered[3] = (BigInt(tampered[3]) + 1n).toString(); // escrow
@@ -82,6 +98,39 @@ test("bid: invalid bids cannot be proven", async () => {
   otherAddr.addr_field = addrField(bidders[1]).toString();
   assert.equal(await satisfiable("bid", otherAddr), false, "commitment copied by another account");
   assert.equal(await satisfiable("bid", await bidInput({ price: 1n << 40n, escrow: (1n << 40n) * 400n })), false, "price out of range");
+});
+
+test("bid: ciphertexts must encrypt the committed opening (verifiable encryption)", async () => {
+  // The honest ciphertexts decrypt to the committed bid.
+  const ok = await bidInput();
+  assert.ok(await satisfiable("bid", ok));
+  // Encrypting a different price to the auditor than the one committed: no proof.
+  assert.equal(await satisfiable("bid", await bidInput({}, { price: 9_800_000n, qty: 400n, salt: 5n })), false, "auditor sees a different price");
+  // Swapping in garbage for one ciphertext element: no proof.
+  const garbled = await bidInput();
+  garbled.enc_settler[2] = (BigInt(garbled.enc_settler[2]) + 1n).toString();
+  assert.equal(await satisfiable("bid", garbled), false, "settler ciphertext altered");
+  // Encrypting to a key other than the book's: no proof.
+  const otherKey = await bidInput();
+  otherKey.auditor_pk = otherKey.settler_pk;
+  assert.equal(await satisfiable("bid", otherKey), false, "encrypted to the wrong key");
+  // A public key that is not a curve point is rejected.
+  const offCurve = await bidInput();
+  offCurve.settler_pk = ["1", "2"];
+  assert.equal(await satisfiable("bid", offCurve), false, "off-curve key");
+});
+
+test("bid: what the proof accepts, the settler and auditor can decrypt", async () => {
+  const opening = { price: 10_200_000n, qty: 300n, salt: randomSalt() };
+  const encS = await encryptOpening(opening, settlerKp.publicKey);
+  const encA = await encryptOpening(opening, auditorKp.publicKey);
+  const input = bidWitnessInput({
+    opening, commitment: await commitment(opening, bidders[0], ROUND), roundId: ROUND, addrField: addrField(bidders[0]), escrow: 10_200_000n * 300n, reserve: 9_500_000n, supply: 1000n,
+    settlerPub: settlerKp.publicKey, auditorPub: auditorKp.publicKey, encSettler: encS.bytes, encAuditor: encA.bytes, rSettler: encS.r, rAuditor: encA.r,
+  });
+  assert.ok(await satisfiable("bid", input));
+  assert.deepEqual(await openSealed(encS.bytes, settlerKp), opening);
+  assert.deepEqual(await openSealed(encA.bytes, auditorKp), opening);
 });
 
 // ------------------------------------------------------------------ clearing

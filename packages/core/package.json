@@ -9,7 +9,6 @@
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0",
     "circomlibjs": "0.1.7",
-    "libsodium-wrappers": "0.7.15",
     "@noble/hashes": "2.5.1"
   }
 }

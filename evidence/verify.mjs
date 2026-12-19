@@ -59,7 +59,7 @@ for (const [name, id] of Object.entries(d.contracts)) {
 await attempt("verifier arity", async () => {
   const vb = await reader(d.contracts.verifier_bid);
   const vc = await reader(d.contracts.verifier_clear);
-  ok("verifier_bid expects 6 public inputs", Number((await vb.n_public()).result) === 6);
+  ok("verifier_bid expects 20 public inputs (bid + keys + both ciphertexts)", Number((await vb.n_public()).result) === 20);
   ok("verifier_clear expects 28 public inputs", Number((await vc.n_public()).result) === 28);
 });
 await attempt("book config", async () => {
@@ -118,8 +118,8 @@ if (!run) {
     } else {
       const events = await readSealedBids(chain.server, d.contracts.tranche_book, rid, txInfo.ledger - 1);
       const evC = new Set(events.map((e) => e.commitment.toString(16)));
-      ok("every commitment in storage is in a BidSealed event (with both ciphertexts)",
-        bids.every((b) => evC.has(BigInt("0x" + Buffer.from(b.commitment).toString("hex")).toString(16))) && events.every((e) => e.encSettler.length === 96 && e.encAuditor.length === 96));
+      ok("every commitment in storage is in a BidSealed event (with both 160-byte verifiable ciphertexts)",
+        bids.every((b) => evC.has(BigInt("0x" + Buffer.from(b.commitment).toString("hex")).toString(16))) && events.every((e) => e.encSettler.length === 160 && e.encAuditor.length === 160));
       const fin = run.steps.find((s) => s.kind === "finalize");
       const ft = await chain.server.getTransaction(fin.tx);
       ok("finalize transaction (Groth16 clearing proof) succeeded", ft.status === "SUCCESS", fin.tx);

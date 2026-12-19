@@ -32,7 +32,7 @@ test("a prepared bid commits to the opening and only the two keys can open it", 
   assert.equal(fromBytes(new Uint8Array(b.args.commitment)), b.commitment);
   assert.equal(b.commitment, await commitment(b.opening, bidder, 7));
   assert.equal(b.args.proof.length, 0); // no prover given (reveal mode)
-  assert.equal(b.args.enc_settler.length, 96);
+  assert.equal(b.args.enc_settler.length, 160);
 
   for (const [ct, kp] of [[b.args.enc_settler, settler], [b.args.enc_auditor, auditor]] as const) {
     const o = await openSealed(new Uint8Array(ct), kp);

@@ -21,6 +21,8 @@ pub trait Verifier {
 /// Prices and quantities must fit the circuits' 40-bit range checks.
 const MAX_40: i128 = 1 << 40;
 const MAX_CIPHERTEXT: u32 = 256;
+/// Zk mode ciphertext: E.x, E.y and three masked values (see packages/core/src/seal.ts).
+const ENC_FIELDS: u32 = 5;
 
 #[contract]
 pub struct TrancheBook;
@@ -51,9 +53,15 @@ impl TrancheBook {
         verifier_bid: Address,
         verifier_clear: Address,
         usdc: Address,
-        settler_pubkey: BytesN<32>,
-        auditor_pubkey: BytesN<32>,
+        settler_pubkey: BytesN<64>,
+        auditor_pubkey: BytesN<64>,
     ) {
+        let mut probe = soroban_sdk::Vec::new(&env);
+        if !crypto::push_fields(&env, &Bytes::from(settler_pubkey.clone()), 2, &mut probe)
+            || !crypto::push_fields(&env, &Bytes::from(auditor_pubkey.clone()), 2, &mut probe)
+        {
+            fail(&env, Error::InvalidParams);
+        }
         storage::set_config(
             &env,
             &Config { admin, verifier_bid, verifier_clear, usdc, settler_pubkey, auditor_pubkey },
@@ -141,7 +149,9 @@ impl TrancheBook {
 
     /// Place a sealed bid. In Zk mode `proof` is a Groth16 proof that the hidden
     /// (price, qty, salt) open `commitment` for this bidder and round, that
-    /// price >= reserve, 1 <= qty <= supply and price * qty <= escrow.
+    /// price >= reserve, 1 <= qty <= supply and price * qty <= escrow, and that
+    /// `enc_settler` / `enc_auditor` (160 bytes each) encrypt exactly that opening
+    /// to the book's settler and auditor keys (verifiable encryption).
     #[allow(clippy::too_many_arguments)]
     pub fn submit_bid(
         env: Env,
@@ -179,7 +189,7 @@ impl TrancheBook {
 
         if r.mode == Mode::Zk {
             let cfg = storage::config(&env);
-            let inputs = soroban_sdk::vec![
+            let mut inputs = soroban_sdk::vec![
                 &env,
                 crypto::to_u256(&env, &commitment),
                 U256::from_u32(&env, round),
@@ -188,6 +198,13 @@ impl TrancheBook {
                 crypto::from_i128(&env, r.reserve),
                 crypto::from_i128(&env, r.supply),
             ];
+            let ok = crypto::push_fields(&env, &Bytes::from(cfg.settler_pubkey.clone()), 2, &mut inputs)
+                && crypto::push_fields(&env, &Bytes::from(cfg.auditor_pubkey.clone()), 2, &mut inputs)
+                && crypto::push_fields(&env, &enc_settler, ENC_FIELDS, &mut inputs)
+                && crypto::push_fields(&env, &enc_auditor, ENC_FIELDS, &mut inputs);
+            if !ok {
+                fail(&env, Error::InvalidParams);
+            }
             if !verified(&env, &cfg.verifier_bid, &proof, &inputs) {
                 fail(&env, Error::BadProof);
             }

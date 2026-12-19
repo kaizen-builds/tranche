@@ -24,6 +24,24 @@ pub fn is_canonical(b: &BytesN<32>) -> bool {
     b.to_array() < FIELD_R_BE
 }
 
+/// Splits `b` into 32-byte big-endian field elements and appends them to `out`.
+/// Returns false if the length is not `32 * n` or an element is not `< r`.
+pub fn push_fields(env: &Env, b: &Bytes, n: u32, out: &mut soroban_sdk::Vec<U256>) -> bool {
+    if b.len() != 32 * n {
+        return false;
+    }
+    for i in 0..n {
+        let chunk = b.slice(32 * i..32 * (i + 1));
+        let mut arr = [0u8; 32];
+        chunk.copy_into_slice(&mut arr);
+        if arr >= FIELD_R_BE {
+            return false;
+        }
+        out.push_back(U256::from_be_bytes(env, &chunk));
+    }
+    true
+}
+
 pub fn to_u256(env: &Env, b: &BytesN<32>) -> U256 {
     U256::from_be_bytes(env, &Bytes::from(b.clone()))
 }
