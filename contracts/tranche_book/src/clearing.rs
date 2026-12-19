@@ -103,12 +103,21 @@ mod test {
 
     #[test]
     fn shared_vectors() {
-        let raw = include_str!("../../../vectors/clearing.json");
+        check(include_str!("../../../vectors/clearing.json"), 10);
+    }
+
+    /// Property test across implementations: random books cleared by the TS rule.
+    #[test]
+    fn random_vectors_match_ts() {
+        check(include_str!("../../../vectors/clearing-random.json"), 1000);
+    }
+
+    fn check(raw: &str, min_cases: usize) {
         let doc: serde_json::Value = serde_json::from_str(raw).unwrap();
         let cases = doc["cases"].as_array().unwrap();
-        assert!(cases.len() >= 10);
-        for c in cases {
-            let name: String = c["name"].as_str().unwrap().into();
+        assert!(cases.len() >= min_cases);
+        for (n, c) in cases.iter().enumerate() {
+            let name: String = c["name"].as_str().map(String::from).unwrap_or_else(|| std::format!("random #{n}"));
             let mut bids = [None; N_SLOTS];
             for (i, b) in c["bids"].as_array().unwrap().iter().enumerate() {
                 if !b.is_null() {
