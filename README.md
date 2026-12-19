@@ -57,7 +57,7 @@ Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved output
 
 ## Tests
 
-`npm test` runs 79 tests, and CI runs them on every push plus `npm run verify` against testnet:
+`npm test` runs 82 tests, and CI runs them on every push plus `npm run verify` against testnet:
 
 | Suite | Count | What |
 |---|---|---|

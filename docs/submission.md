@@ -5,7 +5,7 @@ latest testnet run (round 5 on the canonical book).
 
 ## Checklist
 
-- [x] Public repo, CI green, 79 tests
+- [x] Public repo, CI green, 82 tests
 - [x] Live app on testnet: https://tranche-pi.vercel.app
 - [x] `npm run verify`: 19/19 against testnet
 - [x] Judge run in the browser: 10 checks, every step linked to stellar.expert
