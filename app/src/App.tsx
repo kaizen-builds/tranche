@@ -132,7 +132,7 @@ export function App() {
           <div className="foot-col">
             <b>Try it</b>
             <a href="#/run">Run a round for me</a>
-            <a href="#/round">Latest round</a>
+            <a href="#/round">Latest showcase round</a>
             <a href="#/issuer">Issuer desk</a>
             <a href="#/invest">Place a bid</a>
             <a href="#/auditor">Auditor</a>

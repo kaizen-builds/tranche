@@ -4,26 +4,22 @@ import { usdc, hex, timeLeft } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, PageHead, Stats, Empty } from "../ui.tsx";
 import { Eye, Lock } from "../icons.tsx";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
-import { latestRound } from "../lib/lastRun.ts";
 
 export function Round({ book, id }: { book?: string; id: number }) {
   const [data, setData] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [, tick] = useState(0);
 
-  // #/round with no book: go to your latest judge run, else the main book's newest round on-chain.
+  // #/round with no book: the main book's newest round (the showcase), read from the chain.
+  // Your own judge run is reached from its result card, not from here.
   useEffect(() => {
     if (book) return;
-    const l = latestRound();
-    const goTo = (b: string, r: number) => {
-      history.replaceState(null, "", `#/round/${b}/${r}`);
+    const main = DEPLOYMENT.contracts.tranche_book;
+    const goTo = (r: number) => {
+      history.replaceState(null, "", `#/round/${main}/${r}`);
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     };
-    if (l.mine) {
-      goTo(l.book, l.roundId);
-      return;
-    }
-    void latestRoundOnChain(l.book).then((r) => goTo(l.book, r || l.roundId), () => goTo(l.book, l.roundId));
+    void latestRoundOnChain(main).then((r) => goTo(r || LATEST_RUN.roundId), () => goTo(LATEST_RUN.roundId));
   }, [book]);
 
   useEffect(() => {

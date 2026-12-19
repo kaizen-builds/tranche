@@ -241,7 +241,7 @@ export function Run() {
             ))}
           </ul>
           <div className="cta">
-            <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open the public round <Arrow size={16} /></a>
+            <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open your round's public view <Arrow size={16} /></a>
             {rec.auditorSeedHex && (
               <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}`}>
                 Open every bid as the auditor

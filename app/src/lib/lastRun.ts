@@ -1,7 +1,7 @@
 // Plain data only (the home page imports this). The judge run's result is kept in this browser so it
 // survives leaving the page or a reload, and so the auditor page can find this run's book and key.
 import type { StoryRecord, StoryStep } from "@tranche/demo";
-import { DEPLOYMENT, LATEST_RUN, auditorKeySlot } from "./env.ts";
+import { auditorKeySlot } from "./env.ts";
 import auditDemo from "../../../deployments/runs/testnet-audit-demo.json";
 import { loadSandbox } from "./sandbox-data.ts";
 
@@ -42,13 +42,6 @@ export function auditorKeyFor(book: string): string {
   if (sb && sb.book === book) return sb.auditorSeedHex;
   if (book === AUDIT_DEMO.book) return AUDIT_DEMO.auditorSeedHex;
   return sessionStorage.getItem(auditorKeySlot(book)) ?? "";
-}
-
-/** The round to show first: your latest judge run, else the newest canonical run. */
-export function latestRound(): { book: string; roundId: number; mine: boolean } {
-  const last = loadLastRun();
-  if (last) return { book: last.rec.contracts.tranche_book, roundId: last.rec.roundId, mine: true };
-  return { book: DEPLOYMENT.contracts.tranche_book, roundId: LATEST_RUN.roundId, mine: false };
 }
 
 export function ago(iso: string): string {

@@ -79,7 +79,7 @@ export function Home() {
           </p>
           <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
             <button className="primary big" onClick={() => go("/run")}>Run a whole round for me <span className="arrow">→</span></button>
-            <a className="button ghost big" href={lastRound}>See the last round on testnet</a>
+            <a className="button ghost big" href={lastRound}>See the latest showcase round</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
             2½ to 3½ minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
