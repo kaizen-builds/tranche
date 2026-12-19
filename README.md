@@ -53,7 +53,7 @@ npm run test:tamper   # a real Groth16 proof verifies on testnet; one flipped pu
 npm run e2e -- --fresh  # the whole story on testnet with fresh contracts, about 2 minutes (needs only friendbot)
 ```
 
-Latest `npm run verify` on testnet: **19 checks passed, 0 failed**.
+Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved outputs, with date and commit: [evidence/verify-output.txt](evidence/verify-output.txt) and a fresh end-to-end run, [evidence/e2e-testnet-fresh.txt](evidence/e2e-testnet-fresh.txt) (10/10 checks in 132 s, every tx linked).
 
 ## Tests
 

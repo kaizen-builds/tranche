@@ -1,0 +1,28 @@
+# npm run verify, 2026-12-19T12:46Z, commit 9640371
+
+> verify
+> node evidence/verify.mjs
+
+Tranche evidence check on testnet (https://soroban-testnet.stellar.org)
+
+✓ contract tranche_book exists and is live  (CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574, live until ledger 7627255)
+✓ contract verifier_bid exists and is live  (CCL3IOPF4LFAMJ6ZY4JE2FXRPUOMTV67HSELMVQ5AUJFZGOK2JZFPZUO, live until ledger 7627251)
+✓ contract verifier_clear exists and is live  (CBMACGUUKZZ2ZIK4PPLTUZAXT3UOUHJSJFXFKG2CK55VAK7PJ6O3DFVH, live until ledger 7627252)
+✓ contract usdc exists and is live  (CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI, live until ledger 7627256)
+✓ contract tTBILL exists and is live  (CACUQ7SFD2I3XNS36V75KPL6J4QWR4GHIWBPHJCFVLWOF642YF3KYHUT, live until ledger 7627254)
+✓ verifier_bid expects 20 public inputs (bid + keys + both ciphertexts)
+✓ verifier_clear expects 28 public inputs
+✓ tranche_book is wired to the deployed verifiers and USDC
+✓ tranche_book settler/auditor keys match deployments file
+✓ verifier_bid: real proof verifies, one flipped public input is rejected
+✓ verifier_clear: real proof verifies, one flipped public input is rejected
+✓ round 5 is settled (Zk mode)
+✓ on-chain result = clearing rule: 0.99 USDC, 300/250/300/150/0/0/0/0  (p* 0.99)
+✓ 8 sealed bids in storage, each with a commitment and no price
+✓ 8 investors approved, the intruder wallet was not
+✓ every commitment in storage is in a BidSealed event (with both 160-byte verifiable ciphertexts)
+✓ finalize transaction (Groth16 clearing proof) succeeded  (e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93)
+✓ issuer received exactly 990 USDC
+✓ each investor holds their allocation and paid exactly 0.99/unit
+
+19 checks passed, 0 failed
