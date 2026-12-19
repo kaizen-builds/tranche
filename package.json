@@ -19,7 +19,7 @@
     "settle": "node settler/src/cli.ts",
     "verify": "node evidence/verify.mjs",
     "test": "npm run test:js && npm run test:rust && npm run test:circuits",
-    "test:js": "node --test packages/clearing/test/*.test.ts packages/core/test/*.test.ts",
+    "test:js": "node --test packages/clearing/test/*.test.ts packages/core/test/*.test.ts packages/demo/test/*.test.ts settler/test/*.test.ts app/test/*.test.ts",
     "test:rust": "cargo test --workspace && cd contracts/mock_rwa && cargo test",
     "test:circuits": "node --test circuits/test/*.test.ts",
     "test:tamper": "node scripts/tamper.ts",
