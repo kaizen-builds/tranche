@@ -187,3 +187,19 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   is read from the chain or your last run, not hard-coded.
 - **Wording:** the run has 8 investors; the ninth sealed bid is the unapproved wallet's, made to be
   refused.
+
+## Fifth review: legacy desks, auditor edges, honest timing
+
+- **Desks are checked on-chain.** A date check missed desks saved by an older version, which then
+  failed with raw ciphertext and public key errors. Each page now reads the desk's book config once:
+  if the book is gone, uses an old verifier, or its settler or auditor key doesn't match the saved
+  seeds, the desk is cleared and the page says why. A failed RPC call never clears a desk.
+- **"Forget this desk"** confirms on the page instead of with a browser `confirm()`, which automated
+  browsers dismiss silently.
+- **No auditor key in any link.** The desk's Audit link used to carry `&key=`. It no longer does, and
+  the auditor page refuses a key in a URL: it strips it without using it and says so.
+- **Auditor order of checks:** book, then round, then key, so a bad round or address is named as such.
+  Results and errors clear as soon as the book or round changes.
+- **Timing:** six measured browser runs took 140 to 219 s, so the claim is now 2½ to 4 minutes. Before
+  the round opens there is no countdown, because setup time depends on testnet and the machine.
+- **Naming:** the nav link is "Showcase round", and every round page says whose book it is.
