@@ -1,0 +1,148 @@
+import type { Keypair } from "@stellar/stellar-sdk";
+import type { Chain } from "@tranche/chain";
+import { clear, type ClearingResult, N_SLOTS } from "@tranche/clearing";
+import { commitment, openSealed, type BoxKeypair, type Opening } from "@tranche/core";
+import { readSealedBids, type SealedBid } from "./events.ts";
+
+export interface CollectedBid {
+  slot: number;
+  bidder: string;
+  commitment: bigint;
+  escrow: bigint;
+  active: boolean;
+  /** Decrypted with the settler key and checked against the on-chain commitment. */
+  opening: Opening | null;
+  problem?: string;
+  event?: SealedBid;
+}
+
+export interface RoundView {
+  id: number;
+  supply: bigint;
+  reserve: bigint;
+  closeAt: number;
+  revealUntil: number;
+  settleBy: number;
+  mode: "Zk" | "Reveal";
+  status: string;
+  slotsUsed: number;
+}
+
+const STATUS = ["Open", "Finalized", "Settled", "Cancelled"];
+
+export function parseRound(r: any): RoundView {
+  return {
+    id: Number(r.id),
+    supply: BigInt(r.supply),
+    reserve: BigInt(r.reserve),
+    closeAt: Number(r.close_at),
+    revealUntil: Number(r.reveal_until),
+    settleBy: Number(r.settle_by),
+    mode: Number(r.mode) === 0 ? "Zk" : "Reveal",
+    status: STATUS[Number(r.status)] ?? String(r.status),
+    slotsUsed: Number(r.slots_used),
+  };
+}
+
+export type Log = (msg: string, extra?: Record<string, unknown>) => void;
+
+/**
+ * The settler: reads sealed bids from chain events, decrypts the openings with
+ * its X25519 key, runs the clearing rule and finalizes (proof in Zk mode,
+ * on-chain reveals in Reveal mode), then settles.
+ */
+export class Settler {
+  readonly chain: Chain;
+  readonly bookId: string;
+  readonly boxKeys: BoxKeypair;
+  /** Stellar account that pays fees for finalize/settle. */
+  readonly signer: Keypair;
+  readonly log: Log;
+
+  constructor(chain: Chain, bookId: string, boxKeys: BoxKeypair, signer: Keypair, log: Log = () => {}) {
+    this.chain = chain;
+    this.bookId = bookId;
+    this.boxKeys = boxKeys;
+    this.signer = signer;
+    this.log = log;
+  }
+
+  private async book() {
+    return this.chain.client(this.bookId, this.signer);
+  }
+
+  async round(id: number): Promise<RoundView> {
+    const book = await this.book();
+    const tx = await (book as any).get_round({ round: id });
+    return parseRound(tx.result);
+  }
+
+  async collect(roundId: number, startLedger: number): Promise<{ round: RoundView; bids: CollectedBid[] }> {
+    const book = await this.book();
+    const round = await this.round(roundId);
+    const events = await readSealedBids(this.chain.server, this.bookId, roundId, startLedger);
+    const bySlot = new Map(events.map((e) => [e.slot, e]));
+    const bids: CollectedBid[] = [];
+    for (let slot = 0; slot < round.slotsUsed; slot++) {
+      const b = (await (book as any).get_bid({ round: roundId, slot })).result;
+      if (!b) continue;
+      const cb: CollectedBid = {
+        slot,
+        bidder: b.bidder,
+        commitment: BigInt("0x" + Buffer.from(b.commitment).toString("hex")),
+        escrow: BigInt(b.escrow),
+        active: Boolean(b.active),
+        opening: null,
+        event: bySlot.get(slot),
+      };
+      if (!cb.event) cb.problem = "no BidSealed event found (RPC retention?)";
+      else {
+        try {
+          const o = await openSealed(cb.event.encSettler, this.boxKeys);
+          const c = await commitment(o, cb.bidder, roundId);
+          if (c === cb.commitment) cb.opening = o;
+          else cb.problem = "decrypted opening does not match the on-chain commitment";
+        } catch (e) {
+          cb.problem = `cannot decrypt settler ciphertext: ${(e as Error).message}`;
+        }
+      }
+      bids.push(cb);
+    }
+    return { round, bids };
+  }
+
+  /** Clearing over active bids with a valid opening (others count as absent). */
+  computeClearing(round: RoundView, bids: CollectedBid[]): ClearingResult {
+    const slots: ({ price: bigint; qty: bigint } | null)[] = Array(N_SLOTS).fill(null);
+    for (const b of bids) if (b.active && b.opening) slots[b.slot] = { price: b.opening.price, qty: b.opening.qty };
+    return clear({ supply: round.supply, reserve: round.reserve, bids: slots });
+  }
+
+  /** Reveal mode: publish every opening we hold, then let the contract clear. */
+  async finalizeReveal(roundId: number, startLedger: number): Promise<{ txs: string[]; result: any }> {
+    const { bids } = await this.collect(roundId, startLedger);
+    const book = await this.book();
+    const txs: string[] = [];
+    for (const b of bids) {
+      if (!b.active || !b.opening) {
+        if (b.active) this.log(`slot ${b.slot}: skipped (${b.problem})`);
+        continue;
+      }
+      const tx = await (book as any).reveal({ round: roundId, bidder: b.bidder, price: b.opening.price, qty: b.opening.qty, salt: b.opening.salt });
+      const sent = await tx.signAndSend();
+      txs.push(sent.sendTransactionResponse.hash);
+      this.log(`revealed slot ${b.slot}`, { tx: sent.sendTransactionResponse.hash });
+    }
+    const fin = await (book as any).finalize_reveal({ round: roundId });
+    const sent = await fin.signAndSend();
+    txs.push(sent.sendTransactionResponse.hash);
+    return { txs, result: sent.result };
+  }
+
+  async settle(roundId: number): Promise<{ tx: string; proceeds: bigint }> {
+    const book = await this.book();
+    const tx = await (book as any).settle({ round: roundId });
+    const sent = await tx.signAndSend();
+    return { tx: sent.sendTransactionResponse.hash, proceeds: BigInt(sent.result) };
+  }
+}

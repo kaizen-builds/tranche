@@ -1,0 +1,29 @@
+// Runs the README story end to end on a network and asserts every check.
+//   TRANCHE_NETWORK=testnet node scripts/e2e.ts --mode zk|reveal
+// Writes a run record to deployments/runs/<network>-<mode>-latest.json.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { loadNet, REPO_ROOT } from "@tranche/chain";
+import { runStory } from "@tranche/demo";
+
+const { values } = parseArgs({ options: { mode: { type: "string", default: "zk" }, "bidding-secs": { type: "string" } } });
+const mode = values.mode as "zk" | "reveal";
+const net = loadNet();
+let prover;
+if (mode === "zk") prover = (await import("@tranche/settler/prover")).nodeProver();
+
+console.log(`Tranche e2e on ${net.name} (${mode} mode)\n`);
+const rec = await runStory({
+  net,
+  mode,
+  prover,
+  biddingSecs: values["bidding-secs"] ? Number(values["bidding-secs"]) : undefined,
+  onStep: (s) => console.log(`${s.ok === undefined ? "•" : s.ok ? "✓" : "✗"} ${s.step}${s.detail ? `  [${s.detail}]` : ""}${s.link ? `\n    ${s.link}` : s.tx ? `  tx ${s.tx}` : ""}`),
+});
+const dir = join(REPO_ROOT, "deployments", "runs");
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, `${net.name}-${mode}-latest.json`), JSON.stringify(rec, null, 2) + "\n");
+const failed = rec.checks.filter((c) => !c.ok);
+console.log(`\n${rec.checks.length - failed.length} checks passed, ${failed.length} failed, in ${rec.seconds}s`);
+process.exit(failed.length ? 1 : 0);

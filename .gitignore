@@ -7,3 +7,4 @@ target/
 dist/
 circuits/build/tmp/
 .soroban/
+deployments/runs/local-*

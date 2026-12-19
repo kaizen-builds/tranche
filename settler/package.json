@@ -1,0 +1,15 @@
+{
+  "name": "@tranche/settler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "tranche-settle": "./src/cli.ts" },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "@tranche/chain": "*",
+    "@tranche/clearing": "*",
+    "@tranche/core": "*",
+    "snarkjs": "0.8.1"
+  }
+}

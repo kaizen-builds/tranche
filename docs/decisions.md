@@ -39,3 +39,17 @@ SDK 28 + OZ 0.8. A contract built with an older SDK runs fine on a Protocol 30 n
 - `settle` uses `try_transfer` for per-bidder pushes. A failed push is left for `claim`. Each bid
   tracks `delivered` and `refunded` separately, so a partial failure can't double-pay.
 - Prices, quantities and supply must be `< 2^40`, matching the circuits' range checks.
+
+## 2026-12-19: Gate 2 run locally first
+
+Testnet RPC and friendbot weren't reachable from the build environment on Dec 19, so Gate 2 was first
+passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`) with
+`TRANCHE_NETWORK=local node scripts/e2e.ts --mode reveal`. The same script targets testnet unchanged.
+
+- **Bids are submitted one after another.** Each bid takes the next slot, so bids simulated in
+  parallel predict the same storage footprint and all but one fail. Proving and encryption still run
+  in parallel. On testnet this costs about 5 s per bid.
+- **Issuer needs a USDC trustline** (classic asset): settlement pays proceeds to the issuer
+  account, and a missing trustline makes `settle` fail with SAC error #13. The demo adds it.
+- Accounts are funded with one friendbot call plus one `createAccount` batch: the local friendbot
+  fails under parallel requests, and it is kinder to testnet friendbot too.
