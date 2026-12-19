@@ -1,0 +1,30 @@
+{
+  "_note": "Public demo for the auditor view. A throwaway testnet book from a fresh `npm run e2e -- --fresh` run. Its auditor key is published on purpose so anyone can try decrypting a sealed book. It opens only this book. The canonical book's auditor key is not published.",
+  "network": "testnet",
+  "finishedAt": "2026-12-19T12:48:54.805Z",
+  "book": "CCGXRL6OVYK4K52TXFHZZMLCNDHUMUMN4D47AQD7QEBHPDCPO234JZGD",
+  "roundId": 1,
+  "auditorSeedHex": "fd44eaad5a6148ff54b488aa7ca498ffab4f13150581444427a6fa865e057bac",
+  "clearingPrice": "9900000",
+  "alloc": [
+    "300",
+    "250",
+    "300",
+    "150",
+    "0",
+    "0",
+    "0",
+    "0"
+  ],
+  "bidTxs": [
+    "a9f48122595d5e557c4f7fd03a8ddf96c59ea35b00916d8b4752663c684b2ce3",
+    "31881fbc8c700aa7af0cba5b04881f01819e08e2d1dbfcfb8b51e97397a7e57d",
+    "9b23c88f9392f003a8905a36ecd0e50dc241c07d6386b8fc99c446ab51c2aa36",
+    "56cdaa3c8d4fdce89b7e04ccba2f400a65acb2a1e84183354bca4138df4b02b7",
+    "a5214d5f89734f19fe0f46de60262197de703f79b50e4f3d623ae21ec7c48f98",
+    "a505bac4a6341f6f29fcd1144cce4609f399d2c9eb0861a8e27a3ffcfd59a4a4",
+    "0f74a27b6fb822507caa56502ce2a2eda80a7d947f8201a49ad0345bfac8077b",
+    "6e93ccb66e4d36d24f96e6159be45d6a15e3cb5687b4324a22577479e14e57cb"
+  ],
+  "evidence": "evidence/e2e-testnet-fresh.txt"
+}

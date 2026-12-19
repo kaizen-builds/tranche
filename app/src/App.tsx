@@ -9,7 +9,7 @@ const Auditor = lazy(() => import("./pages/Auditor.tsx").then((m) => ({ default:
 const Issuer = lazy(() => import("./pages/Issuer.tsx").then((m) => ({ default: m.Issuer })));
 const Market = lazy(() => import("./pages/Market.tsx").then((m) => ({ default: m.Market })));
 const Invest = lazy(() => import("./pages/Invest.tsx").then((m) => ({ default: m.Invest })));
-import { DEPLOYMENT, LATEST_RUN } from "./lib/env.ts";
+import { DEPLOYMENT } from "./lib/env.ts";
 import { Logo } from "./Tide.tsx";
 import { Github } from "./icons.tsx";
 import { useReveal } from "./motion.tsx";
@@ -32,7 +32,7 @@ export function go(to: string) {
 
 const NAV = [
   ["run", "Run a round"],
-  [`round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`, "Public round"],
+  ["round", "Public round"],
   ["issuer", "Issuer"],
   ["invest", "Investor"],
   ["auditor", "Auditor"],
@@ -132,7 +132,7 @@ export function App() {
           <div className="foot-col">
             <b>Try it</b>
             <a href="#/run">Run a round for me</a>
-            <a href={`#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`}>Latest round</a>
+            <a href="#/round">Latest round</a>
             <a href="#/issuer">Issuer desk</a>
             <a href="#/invest">Place a bid</a>
             <a href="#/auditor">Auditor</a>

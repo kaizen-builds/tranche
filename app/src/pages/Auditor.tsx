@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { commitment, fromHex, keypairFromSeed, openSealed, toBytes32 } from "@tranche/core";
 import { readSealedBids } from "@tranche/settler";
-import { DEPLOYMENT, LATEST_RUN, auditorKeySlot } from "../lib/env.ts";
+import { DEPLOYMENT } from "../lib/env.ts";
+import { AUDIT_DEMO, ago, auditorKeyFor, loadLastRun } from "../lib/lastRun.ts";
+import { sealedBidsFromHorizon } from "../lib/horizon.ts";
 import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound } from "../lib/book.ts";
 import { usdc, hex } from "../lib/format.ts";
-import { loadSandbox } from "../lib/sandbox.ts";
+import { loadSandbox } from "../lib/sandbox-data.ts";
 import { Addr, ErrorNote, Tx, PageHead, Stats } from "../ui.tsx";
 import { Check, Cross, Shield } from "../icons.tsx";
 
@@ -31,30 +33,65 @@ function takeKeyFromUrl(query: URLSearchParams): string | null {
   return k;
 }
 
-export function Auditor({ query }: { query: URLSearchParams }) {
+interface Choice { id: string; label: string; sub: string; book: string; round: number }
+
+/** The books this browser can open, best first. Every choice comes with the key that opens it. */
+function choices(): Choice[] {
+  const out: Choice[] = [];
+  const last = loadLastRun();
+  if (last?.rec.auditorSeedHex) out.push({ id: "run", label: "Your judge run", sub: `round ${last.rec.roundId}, ${ago(last.rec.finishedAt ?? new Date().toISOString())}`, book: last.rec.contracts.tranche_book, round: last.rec.roundId });
   const sb = loadSandbox();
+  const sbRound = sb?.rounds.at(-1)?.id;
+  if (sb && sbRound) out.push({ id: "desk", label: "Your issuer desk", sub: `round ${sbRound}`, book: sb.book, round: sbRound });
+  if (!out.some((c) => c.book === AUDIT_DEMO.book)) out.push({ id: "demo", label: "Public demo book", sub: `round ${AUDIT_DEMO.roundId}, key published for anyone to try`, book: AUDIT_DEMO.book, round: AUDIT_DEMO.roundId });
+  return out;
+}
+
+export function Auditor({ query }: { query: URLSearchParams }) {
   const [urlKey] = useState(() => takeKeyFromUrl(query));
-  const [book, setBook] = useState(query.get("book") ?? sb?.book ?? DEPLOYMENT.contracts.tranche_book);
-  const [round, setRound] = useState(query.get("round") ?? String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
-  const [key, setKey] = useState(() => urlKey ?? sessionStorage.getItem(auditorKeySlot(book)) ?? (sb && book === sb.book ? sb.auditorSeedHex : ""));
+  const [opts] = useState(choices);
+  const first = opts[0];
+  const [book, setBook] = useState(query.get("book") ?? first.book);
+  const [round, setRound] = useState(query.get("round") ?? String(first.round));
+  // The key follows the book: each key opens only its own book. A typed key wins until the book changes.
+  const [typed, setTyped] = useState<{ book: string; key: string } | null>(urlKey ? { book: query.get("book") ?? first.book, key: urlKey } : null);
+  const key = typed && typed.book === book ? typed.key : auditorKeyFor(book);
+  const setKey = (k: string) => setTyped({ book, key: k });
+  const pick = (c: { book: string; round: number }) => {
+    setBook(c.book);
+    setRound(String(c.round));
+    setRows(null);
+    setError(null);
+  };
   const [rows, setRows] = useState<Row[] | null>(null);
   const [price, setPrice] = useState<bigint | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [source, setSource] = useState<"rpc" | "horizon" | null>(null);
+  const isMain = book === DEPLOYMENT.contracts.tranche_book;
 
   async function open() {
     setBusy(true);
     setError(null);
     setRows(null);
+    setSource(null);
     try {
       const seed = fromHex(key.trim());
       if (seed.length !== 32) throw new Error("The auditor key is 32 bytes (64 hex characters).");
       const kp = await keypairFromSeed(seed);
       const cfg = await loadConfig(book);
-      if (hex(cfg.auditor_pubkey) !== hex(kp.publicKey)) throw new Error("This key is not the auditor key registered on this book.");
+      if (hex(cfg.auditor_pubkey) !== hex(kp.publicKey)) throw new Error("This key does not open this book. Each auditor key opens only the book it was made for: pick one of the books above.");
       const id = Number(round);
-      const [events, state] = await Promise.all([readSealedBids(chain.server, book, id, 1), loadRound(book, id)]);
-      if (!events.length) throw new Error("No sealed-bid events found. RPC keeps events for about 7 days, so older rounds can't be opened from here.");
+      const state = await loadRound(book, id);
+      // RPC keeps events for about 7 days. After that, read each bid from its own transaction on Horizon.
+      let events = await readSealedBids(chain.server, book, id, 1).catch(() => []);
+      let from: "rpc" | "horizon" = "rpc";
+      if (!events.length && state.bids.length) {
+        events = await sealedBidsFromHorizon(book, id, state.bids.map((b) => b?.bidder ?? null));
+        from = "horizon";
+      }
+      if (!events.length) throw new Error(state.bids.length ? "Couldn't read this round's bid transactions from RPC or Horizon. Try again in a minute." : "This round has no bids yet.");
+      setSource(from);
       const out: Row[] = [];
       for (const e of events) {
         const o = await openSealed(e.encAuditor, kp);
@@ -92,20 +129,31 @@ export function Auditor({ query }: { query: URLSearchParams }) {
       <section className="grid2 auditgrid" data-reveal>
         <div className="card">
           <h3>Open a round</h3>
+          <div className="choices" role="group" aria-label="Books you can open">
+            {opts.map((c) => (
+              <button key={c.id} className={`choice${c.book === book && String(c.round) === round ? " on" : ""}`} onClick={() => pick(c)}>
+                <b>{c.label}</b>
+                <small>{c.sub}</small>
+              </button>
+            ))}
+          </div>
           <div className="form">
-            <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value)} /></label>
+            <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value.trim())} /></label>
             <label>Round<input value={round} onChange={(e) => setRound(e.target.value)} /></label>
-            <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="64 hex characters" /></label>
+            <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={isMain ? "the main book's key is private" : "64 hex characters"} /></label>
             <button className="primary" disabled={busy || !key} onClick={open}>{busy ? "Decrypting…" : "Decrypt and check"}</button>
           </div>
-          <p className="fine"><Shield size={13} /> Demo grade: a throwaway testnet key, kept only in this tab and never put in a link. A real auditor keeps the key offline.</p>
+          <p className="fine"><Shield size={13} /> {key ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
           <ErrorNote error={error} />
         </div>
         <div className="explain">
           <div><i><Shield size={18} /></i><p><b>Nothing to trust.</b> The ciphertexts are read straight from the contract's bid events on Stellar; this page holds no data of its own.</p></div>
           <div><i><Check size={18} /></i><p><b>Every bid is checked.</b> Each decrypted bid is hashed again (Poseidon) and compared with the commitment the contract stored.</p></div>
-          {!key && (
-            <div><i><Cross size={18} /></i><p>The canonical book's auditor key is not published. <a href="#/run">Run a round</a> or open <a href="#/issuer">your own desk</a> to get a throwaway one.</p></div>
+          {isMain && !key && (
+            <div><i><Cross size={18} /></i><p>The main book's auditor key is not published, so its losing bids stay private. Pick <b>Public demo book</b> to try the auditor view, or <a href="#/run">run a round</a> to get a book whose key you hold.</p></div>
+          )}
+          {source === "horizon" && (
+            <div><i><Check size={18} /></i><p>This round's bid events are past RPC's 7-day window, so each bid was read from its own transaction on Horizon.</p></div>
           )}
         </div>
       </section>

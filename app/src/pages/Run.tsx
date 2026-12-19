@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { runStory, type StoryRecord, type StoryStep } from "@tranche/demo";
-import { DEPLOYMENT, NET, auditorKeySlot } from "../lib/env.ts";
+import { DEPLOYMENT, NET } from "../lib/env.ts";
+import { ago, loadLastRun, saveLastRun } from "../lib/lastRun.ts";
 import { browserProver } from "../lib/prover.ts";
 import { Tx, ErrorNote, PageHead } from "../ui.tsx";
 import { usdc } from "../lib/format.ts";
@@ -22,11 +23,14 @@ const STAGES: { label: string; hint: string; done: (s: Step[], rec: StoryRecord 
 ];
 
 export function Run() {
-  const [steps, setSteps] = useState<Step[]>([]);
-  const [state, setState] = useState<"idle" | "running" | "done" | "error">("idle");
+  // A finished run is kept in this browser, so leaving the page or reloading doesn't lose it.
+  const [saved] = useState(loadLastRun);
+  const [steps, setSteps] = useState<Step[]>(saved?.steps ?? []);
+  const [state, setState] = useState<"idle" | "running" | "done" | "error">(saved ? (saved.rec.checks.every((c) => c.ok) ? "done" : "error") : "idle");
   const [error, setError] = useState<unknown>(null);
-  const [rec, setRec] = useState<StoryRecord | null>(null);
-  const [t0, setT0] = useState(0);
+  const [rec, setRec] = useState<StoryRecord | null>(saved?.rec ?? null);
+  const [restored, setRestored] = useState(!!saved);
+  const [t0, setT0] = useState(saved?.t0 ?? 0);
   const [now, setNow] = useState(Date.now());
   const logEnd = useRef<HTMLLIElement>(null);
 
@@ -49,7 +53,10 @@ export function Run() {
     setRec(null);
     setError(null);
     setState("running");
-    setT0(Date.now());
+    setRestored(false);
+    const started = Date.now();
+    setT0(started);
+    const log: Step[] = [];
     try {
       const r = await runStory({
         net: NET,
@@ -57,8 +64,13 @@ export function Run() {
         prover: browserProver,
         code: { hashes: DEPLOYMENT.wasmHashes as any },
         biddingSecs: BIDDING_SECS,
-        onStep: (s) => setSteps((prev) => [...prev, { ...s, at: Date.now() }]),
+        onStep: (s) => {
+          const st = { ...s, at: Date.now() };
+          log.push(st);
+          setSteps((prev) => [...prev, st]);
+        },
       });
+      saveLastRun({ rec: r, steps: log, t0: started });
       setRec(r);
       setState(r.checks.every((c) => c.ok) ? "done" : "error");
     } catch (e) {
@@ -115,6 +127,13 @@ export function Run() {
             </p>
           </div>
         </section>
+      )}
+
+      {restored && rec && (
+        <p className="restored" data-reveal>
+          Your last run, saved in this browser: finished {ago(rec.finishedAt ?? new Date().toISOString())}, round {rec.roundId}, {rec.checks.filter((c) => c.ok).length} of {rec.checks.length} checks.{" "}
+          <button className="ghost small" onClick={start}>Run a new one</button>
+        </p>
       )}
 
       {state !== "idle" && (
@@ -224,13 +243,13 @@ export function Run() {
           <div className="cta">
             <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open the public round <Arrow size={16} /></a>
             {rec.auditorSeedHex && (
-              <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}`} onClick={() => sessionStorage.setItem(auditorKeySlot(book!), rec.auditorSeedHex!)}>
+              <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}`}>
                 Open every bid as the auditor
               </a>
             )}
             <button className="ghost" onClick={start}>Run it again</button>
           </div>
-          <p className="fine">The auditor button hands this run's throwaway key to the auditor page inside this tab only. It is never put in a link. In production only the auditor holds the key.</p>
+          <p className="fine">This run and its throwaway auditor key are saved in this browser only, so the auditor page can open this book later. The key is never put in a link. In production only the auditor holds the key.</p>
         </section>
       )}
     </>

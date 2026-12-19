@@ -1,14 +1,30 @@
 import { useEffect, useState } from "react";
-import { loadRound, InputError, STATUS, MODE, type BidView, type ResultView, type RoundView } from "../lib/book.ts";
+import { latestRoundOnChain, loadRound, statusLabel, InputError, MODE, type BidView, type ResultView, type RoundView } from "../lib/book.ts";
 import { usdc, hex, timeLeft } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, PageHead, Stats, Empty } from "../ui.tsx";
 import { Eye, Lock } from "../icons.tsx";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
+import { latestRound } from "../lib/lastRun.ts";
 
 export function Round({ book, id }: { book?: string; id: number }) {
   const [data, setData] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [, tick] = useState(0);
+
+  // #/round with no book: go to your latest judge run, else the main book's newest round on-chain.
+  useEffect(() => {
+    if (book) return;
+    const l = latestRound();
+    const goTo = (b: string, r: number) => {
+      history.replaceState(null, "", `#/round/${b}/${r}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    };
+    if (l.mine) {
+      goTo(l.book, l.roundId);
+      return;
+    }
+    void latestRoundOnChain(l.book).then((r) => goTo(l.book, r || l.roundId), () => goTo(l.book, l.roundId));
+  }, [book]);
 
   useEffect(() => {
     if (!book) return;
@@ -33,7 +49,7 @@ export function Round({ book, id }: { book?: string; id: number }) {
     };
   }, [book, id]);
 
-  if (!book) return <Empty>No round given.</Empty>;
+  if (!book) return <Empty>Finding the latest round…</Empty>;
   if (error && !data)
     return (
       <>
@@ -50,7 +66,7 @@ export function Round({ book, id }: { book?: string; id: number }) {
       </>
     );
   const { round, bids, result } = data;
-  const tone = round.status === 0 ? "open" : round.status === 3 ? "warn" : "done";
+  const label = statusLabel(round);
   const closed = Number(round.close_at) <= Date.now() / 1000;
   const max = result ? result.alloc.reduce((a, x) => (x > a ? x : a), 1n) : 1n;
 
@@ -59,7 +75,7 @@ export function Round({ book, id }: { book?: string; id: number }) {
       <PageHead
         n="Public round"
         label="Everything anyone can see on-chain"
-        title={<>Round {round.id} <Badge tone={tone}>{STATUS[round.status]}</Badge></>}
+        title={<>Round {round.id} <Badge tone={label.tone}>{label.text}</Badge></>}
       >
         {round.mode === 0
           ? "No price is ever published, not even a winner's. The clearing price and fills below were accepted only because a zero-knowledge proof showed they follow the rule over these sealed bids."

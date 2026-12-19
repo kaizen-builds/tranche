@@ -496,3 +496,13 @@ details.limits[open] summary::before { content: "– "; }
   table.stack tbody th { background: transparent; padding: 0.5rem 0 0.3rem; font-weight: 700; font-size: 0.95rem; border-bottom: 1px solid var(--line); }
   table.stack td.us { background: var(--accent-soft); margin: 0 -0.9rem; padding: 0.45rem 0.9rem; width: auto; }
 }
+
+/* Auditor: books this browser can open, each with its own key */
+.choices { display: grid; gap: 0.5rem; margin: 0 0 1rem; }
+.choice { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: transparent; }
+.choice b { font-size: 0.92rem; }
+.choice small { color: var(--dim); font-size: 0.8rem; }
+.choice:hover { border-color: var(--primary); }
+.choice:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.choice.on { border-color: var(--primary); background: var(--primary-soft); }
+.restored { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 0.92rem; }

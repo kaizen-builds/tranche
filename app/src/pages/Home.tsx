@@ -63,7 +63,7 @@ export function Home() {
   const costs = LATEST_RUN.costs ?? {};
   const cpu = (k: string) => Math.max(...(costs[k] ?? []).map((c: any) => c.instructions ?? 0)) / 1e6;
   const tx = (kind: string) => LATEST_RUN.steps.find((s: any) => s.kind === kind)?.tx;
-  const lastRound = `#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`;
+  const lastRound = "#/round";
   return (
     <>
       <section className="hero">
