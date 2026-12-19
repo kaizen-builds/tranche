@@ -128,15 +128,17 @@ export function Home() {
         <h2>What only Tranche does</h2>
         <table className="compare">
           <thead>
-            <tr><th>Project</th><th>What it does</th><th>Gap Tranche fills</th></tr>
+            <tr><th>A typical sealed-bid auction</th><th>Tranche</th></tr>
           </thead>
           <tbody>
-            <tr><td>QuietBook (1st, RWA track, Stellar Builder Summit 2026)</td><td>Sealed bids for an RWA lot, eligibility, auditor decrypt, Noir max-bid proof</td><td>One winner out of 3, no partial fills</td></tr>
-            <tr><td>Segel</td><td>Circom/Groth16 sealed-bid OTC desk on Soroban, Vickrey price</td><td>One winner, OTC, not issuance</td></tr>
-            <tr><td>Fathom</td><td>Sealed RWA orders, uniform price, liquidity oracle</td><td>Trading, not primary issuance with compliance</td></tr>
+            <tr><td>One winner takes the whole lot</td><td>Many winners share the tranche</td></tr>
+            <tr><td>Winner pays their own bid, or the second price</td><td>Everyone filled pays one uniform clearing price</td></tr>
+            <tr><td>All or nothing</td><td>The marginal bid gets a deterministic partial fill</td></tr>
+            <tr><td>Built for trading or OTC</td><td>Built for primary issuance: allowlist, auditor view, on-chain settlement</td></tr>
+            <tr><td>Bids are often revealed after close</td><td>Losing bids are never revealed; a ZK proof shows the price and fills are right</td></tr>
           </tbody>
         </table>
-        <p className="pull">QuietBook sold to one of three. Tranche sells to many at one fair price.</p>
+        <p className="pull">Most sealed auctions pick one winner. Tranche sells to many at one fair price.</p>
       </section>
 
       <section>
@@ -173,7 +175,7 @@ export function Home() {
         <h2>Honest limits</h2>
         <ul>
           <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
-          <li>The settler sees bid openings (as in QuietBook and Segel). Hiding them from the settler needs MPC.</li>
+          <li>The settler sees bid openings. Hiding them from the settler needs MPC.</li>
           <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
           <li>Escrow is rounded up to 50 USDC buckets, so it reveals a coarse upper bound on price × quantity. 8 slots.</li>
         </ul>

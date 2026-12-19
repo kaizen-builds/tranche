@@ -49,15 +49,13 @@ auditor decrypts bid D with the auditor key and checks it against its on-chain c
 
 ## What only Tranche does
 
-| Project | What it does | Gap Tranche fills |
-|---|---|---|
-| QuietBook (1st, Enterprise Compliance & RWA, Stellar Builder Summit São Paulo 2026) | Sealed RWA bids, eligibility, auditor decrypt, atomic settlement, Noir max-bid proof | Single winner out of 3, no partial fills |
-| Segel | Circom/Groth16 sealed-bid OTC desk, Vickrey price, N = 8 | Single winner, OTC rather than issuance |
-| Fathom | Sealed RWA orders, uniform price, liquidity oracle | Trading, not primary issuance with compliance |
-
-QuietBook sold to 1 of 3. **Tranche sells to many at one fair price**, using a uniform clearing price,
-multiple winners and a deterministic partial fill at the margin. It keeps the compliance flow (allowlist,
-auditor view, on-chain settlement), and losing bids are never revealed.
+| A typical sealed-bid auction | Tranche |
+|---|---|
+| One winner takes the whole lot | Many winners share the tranche |
+| Winner pays their own bid, or the second price | Everyone filled pays one uniform clearing price |
+| All or nothing | The marginal bid gets a deterministic partial fill |
+| Built for trading or OTC | Built for primary issuance: allowlist, auditor view, on-chain settlement |
+| Bids are often revealed after close | Losing bids are never revealed; a ZK proof shows the price and fills are right |
 
 ## How it works
 
@@ -136,7 +134,7 @@ deploys fresh contracts. Env var names are in [.env.example](.env.example); `npm
   one person can try every role. In production they are separate parties.
 - Testnet only and unaudited. tTBILL and demo USDC are test assets that this project issues itself.
 - The allowlist is not real KYC (it sits behind `is_eligible`, so an identity registry can replace it).
-- **The settler sees the bid openings** (as in QuietBook and Segel). Hiding bids from the settler needs
+- **The settler sees the bid openings**. Hiding bids from the settler needs
   MPC; that is future work.
 - In ZK mode, a bidder who encrypts a wrong opening blocks proving. That round then ends via
   `cancel_expired` with full refunds. Verifiable encryption would fix this.
