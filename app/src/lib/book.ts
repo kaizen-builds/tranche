@@ -1,4 +1,5 @@
 // Read-only views of a tranche_book round, straight from Soroban RPC.
+import { StrKey } from "@stellar/stellar-sdk";
 import { DEPLOYMENT } from "./env.ts";
 import { chain } from "./rpc.ts";
 
@@ -43,9 +44,33 @@ export async function reader(book: string) {
   return chain.reader(book, DEPLOYMENT.admin);
 }
 
+/** A message a person can act on, shown instead of a crash. */
+export class InputError extends Error {}
+
+export function checkBook(book: string) {
+  if (!StrKey.isValidContract(book)) throw new InputError(`"${book}" is not a Stellar contract address (it should start with C and be 56 characters).`);
+}
+export function checkRoundId(id: number) {
+  if (!Number.isInteger(id) || id < 1 || id > 0xffffffff) throw new InputError("A round number is a whole number from 1 up.");
+}
+
 export async function loadRound(book: string, id: number) {
+  checkBook(book);
+  checkRoundId(id);
   const r: any = await reader(book);
-  const round = (await r.get_round({ round: id })).result as any;
+  let round: any;
+  try {
+    round = (await r.get_round({ round: id })).result;
+  } catch (e) {
+    if (/#14\b|RoundNotFound/.test(String((e as Error)?.message ?? e))) throw new InputError(`Round ${id} doesn't exist on this book yet.`);
+    throw e;
+  }
+  // The SDK wraps contract Results: Err(...) comes back as an object, not an exception.
+  if (round && typeof round.isErr === "function") {
+    if (round.isErr()) throw new InputError(`Round ${id} doesn't exist on this book yet.`);
+    round = round.unwrap();
+  }
+  if (!round || typeof round !== "object" || round.supply === undefined) throw new InputError(`Round ${id} doesn't exist on this book yet.`);
   round.mode = enumNum(round.mode);
   round.status = enumNum(round.status);
   const bids: (BidView | null)[] = await Promise.all(
@@ -56,6 +81,7 @@ export async function loadRound(book: string, id: number) {
 }
 
 export async function loadConfig(book: string) {
+  checkBook(book);
   const r: any = await reader(book);
   return (await r.get_config()).result as { admin: string; verifier_bid: string; verifier_clear: string; usdc: string; settler_pubkey: Uint8Array; auditor_pubkey: Uint8Array };
 }

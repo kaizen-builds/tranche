@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Home } from "./pages/Home.tsx";
 
 // Every page but Home talks to Stellar and/or proves in the browser: load those (Stellar SDK,
@@ -39,6 +39,28 @@ const NAV = [
   ["market", "Market"],
 ] as const;
 
+/** If a page throws while rendering, show what happened instead of a blank white screen. */
+class PageBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
+  state = { error: null as unknown };
+  static getDerivedStateFromError(error: unknown) {
+    return { error };
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <section className="notfound">
+        <p className="eyebrow"><span>Error</span> This page hit a problem</p>
+        <h1>Something went wrong on this page.</h1>
+        <p className="lede-sm">{String((this.state.error as Error)?.message ?? this.state.error)}</p>
+        <p className="cta">
+          <a className="button primary" href="#/">Go to the home page</a>
+          <a className="button ghost" href="https://github.com/kaizen-builds/tranche/issues" target="_blank" rel="noreferrer">Report it</a>
+        </p>
+      </section>
+    );
+  }
+}
+
 function NotFound() {
   return (
     <section className="notfound">
@@ -71,7 +93,7 @@ export function App() {
     case "round": page = <Round book={route.path[1]} id={Number(route.path[2])} />; break;
     case "auditor": page = <Auditor query={route.query} />; break;
     case "issuer": page = <Issuer />; break;
-    case "invest": page = <Invest />; break;
+    case "invest": page = <Invest key={route.path.join("/")} book={route.path[1]} round={route.path[2]} />; break;
     case "market": page = <Market />; break;
     case undefined: page = <Home />; break;
     default: page = <NotFound />;
@@ -97,7 +119,9 @@ export function App() {
         </div>
       </header>
       <main key={route.path.join("/")}>
-        <Suspense fallback={<div className="page-loading" aria-busy="true"><span />Loading…</div>}>{page}</Suspense>
+        <PageBoundary>
+          <Suspense fallback={<div className="page-loading" aria-busy="true"><span />Loading…</div>}>{page}</Suspense>
+        </PageBoundary>
       </main>
       <footer className="foot">
         <div className="foot-in">

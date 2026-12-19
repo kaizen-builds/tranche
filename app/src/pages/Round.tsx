@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { loadRound, STATUS, MODE, type BidView, type ResultView, type RoundView } from "../lib/book.ts";
+import { loadRound, InputError, STATUS, MODE, type BidView, type ResultView, type RoundView } from "../lib/book.ts";
 import { usdc, hex, timeLeft } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, PageHead, Stats, Empty } from "../ui.tsx";
 import { Eye, Lock } from "../icons.tsx";
+import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 
 export function Round({ book, id }: { book?: string; id: number }) {
   const [data, setData] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
@@ -10,11 +11,20 @@ export function Round({ book, id }: { book?: string; id: number }) {
   const [, tick] = useState(0);
 
   useEffect(() => {
-    if (!book || !Number.isFinite(id)) return;
+    if (!book) return;
     let live = true;
-    const load = () => loadRound(book, id).then((d) => live && setData(d), (e) => live && setError(e));
+    let i: ReturnType<typeof setInterval> | undefined;
+    const load = () =>
+      loadRound(book, id).then(
+        (d) => live && (setData(d), setError(null)),
+        (e) => {
+          if (!live) return;
+          setError(e);
+          if (e instanceof InputError) clearInterval(i); // a missing round won't appear by retrying every 10 s
+        },
+      );
     load();
-    const i = setInterval(load, 10_000);
+    i = setInterval(load, 10_000);
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => {
       live = false;
@@ -24,7 +34,14 @@ export function Round({ book, id }: { book?: string; id: number }) {
   }, [book, id]);
 
   if (!book) return <Empty>No round given.</Empty>;
-  if (error && !data) return <><PageHead n="Public round" label="On-chain view" title={`Round ${id}`} /><ErrorNote error={error} /></>;
+  if (error && !data)
+    return (
+      <>
+        <PageHead n="Public round" label="On-chain view" title={Number.isInteger(id) ? `Round ${id}` : "Round not found"} />
+        <ErrorNote error={error} />
+        <p><a href={`#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`}>Open the latest round on testnet instead</a></p>
+      </>
+    );
   if (!data)
     return (
       <>
