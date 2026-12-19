@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { commitment, fromHex, keypairFromSeed, openSealed, toBytes32 } from "@tranche/core";
 import { readSealedBids } from "@tranche/settler";
 import { DEPLOYMENT } from "../lib/env.ts";
@@ -7,7 +7,8 @@ import { sealedBidsFromHorizon } from "../lib/horizon.ts";
 import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound } from "../lib/book.ts";
 import { usdc, hex } from "../lib/format.ts";
-import { loadSandbox } from "../lib/sandbox-data.ts";
+import type { Sandbox } from "../lib/sandbox-data.ts";
+import { useDesk } from "../lib/useDesk.ts";
 import { Addr, ErrorNote, Tx, PageHead, Stats } from "../ui.tsx";
 import { Check, Cross, Shield } from "../icons.tsx";
 
@@ -22,25 +23,26 @@ interface Row {
   alloc?: bigint;
 }
 
-/** Old links carried ?key=…: take it once, then remove it from the address bar and history. */
-function takeKeyFromUrl(query: URLSearchParams): string | null {
-  const k = query.get("key");
-  if (!k) return null;
+/**
+ * A key never comes from a link. If an old link carries ?key=…, it is removed from the address bar
+ * and history without being used, and the page says so.
+ */
+function refuseKeyInUrl(query: URLSearchParams): boolean {
+  if (!query.has("key")) return false;
   const q = new URLSearchParams(query);
   q.delete("key");
   const rest = q.toString();
   history.replaceState(null, "", `#/auditor${rest ? `?${rest}` : ""}`);
-  return k;
+  return true;
 }
 
 interface Choice { id: string; label: string; sub: string; book: string; round: number }
 
 /** The books this browser can open, best first. Every choice comes with the key that opens it. */
-function choices(): Choice[] {
+function choices(sb: Sandbox | null): Choice[] {
   const out: Choice[] = [];
   const last = loadLastRun();
   if (last?.rec.auditorSeedHex) out.push({ id: "run", label: "Your judge run", sub: `round ${last.rec.roundId}, ${ago(last.rec.finishedAt ?? new Date().toISOString())}`, book: last.rec.contracts.tranche_book, round: last.rec.roundId });
-  const sb = loadSandbox();
   const sbRound = sb?.rounds.at(-1)?.id;
   if (sb && sbRound) out.push({ id: "desk", label: "Your issuer desk", sub: `round ${sbRound}`, book: sb.book, round: sbRound });
   if (!out.some((c) => c.book === AUDIT_DEMO.book)) out.push({ id: "demo", label: "Public demo book", sub: `round ${AUDIT_DEMO.roundId}, key published for anyone to try`, book: AUDIT_DEMO.book, round: AUDIT_DEMO.roundId });
@@ -48,20 +50,20 @@ function choices(): Choice[] {
 }
 
 export function Auditor({ query }: { query: URLSearchParams }) {
-  const [urlKey] = useState(() => takeKeyFromUrl(query));
-  const [opts] = useState(choices);
-  const first = opts[0];
+  const [keyRefused] = useState(() => refuseKeyInUrl(query));
+  const { sb, notice } = useDesk();
+  const opts = choices(sb);
+  const [first] = useState(() => opts[0]);
   const [book, setBook] = useState(query.get("book") ?? first.book);
   const [round, setRound] = useState(query.get("round") ?? String(first.round));
   // The key follows the book: each key opens only its own book. A typed key wins until the book changes.
-  const [typed, setTyped] = useState<{ book: string; key: string } | null>(urlKey ? { book: query.get("book") ?? first.book, key: urlKey } : null);
-  const key = typed && typed.book === book ? typed.key : auditorKeyFor(book);
+  const [typed, setTyped] = useState<{ book: string; key: string } | null>(null);
+  const filled = !(typed && typed.book === book);
+  const key = filled ? auditorKeyFor(book) : typed!.key;
   const setKey = (k: string) => setTyped({ book, key: k });
   const pick = (c: { book: string; round: number }) => {
     setBook(c.book);
     setRound(String(c.round));
-    setRows(null);
-    setError(null);
   };
   const [rows, setRows] = useState<Row[] | null>(null);
   const [price, setPrice] = useState<bigint | null>(null);
@@ -69,6 +71,13 @@ export function Auditor({ query }: { query: URLSearchParams }) {
   const [error, setError] = useState<unknown>(null);
   const [source, setSource] = useState<"rpc" | "horizon" | null>(null);
   const isMain = book === DEPLOYMENT.contracts.tranche_book;
+  // Results and errors belong to one book and round: clear them as soon as either changes.
+  useEffect(() => {
+    setRows(null);
+    setPrice(null);
+    setError(null);
+    setSource(null);
+  }, [book, round]);
 
   async function open() {
     setBusy(true);
@@ -76,13 +85,15 @@ export function Auditor({ query }: { query: URLSearchParams }) {
     setRows(null);
     setSource(null);
     try {
+      // Book and round first, so a bad address or round says so instead of blaming the key.
+      const id = Number(round);
+      const state = await loadRound(book, id);
+      const cfg = await loadConfig(book);
+      if (!/^[0-9a-fA-F]{64}$/.test(key.trim())) throw new Error("The auditor key is 64 hex characters (0-9, a-f).");
       const seed = fromHex(key.trim());
       if (seed.length !== 32) throw new Error("The auditor key is 32 bytes (64 hex characters).");
       const kp = await keypairFromSeed(seed);
-      const cfg = await loadConfig(book);
       if (hex(cfg.auditor_pubkey) !== hex(kp.publicKey)) throw new Error("This key does not open this book. Each auditor key opens only the book it was made for: pick one of the books above.");
-      const id = Number(round);
-      const state = await loadRound(book, id);
       // RPC keeps events for about 7 days. After that, read each bid from its own transaction on Horizon.
       let events = await readSealedBids(chain.server, book, id, 1).catch(() => []);
       let from: "rpc" | "horizon" = "rpc";
@@ -143,7 +154,9 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={isMain ? "the main book's key is private" : "64 hex characters"} /></label>
             <button className="primary" disabled={busy || !key} onClick={open}>{busy ? "Decrypting…" : "Decrypt and check"}</button>
           </div>
-          <p className="fine"><Shield size={13} /> {key ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
+          <p className="fine"><Shield size={13} /> {key && filled ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
+          {notice && <p className="blocked">{notice}</p>}
+          {keyRefused && <p className="blocked">That link carried an auditor key. Keys are never taken from a link, so it was removed from the address bar without being used. Pick a book above or paste a key here.</p>}
           <ErrorNote error={error} />
         </div>
         <div className="explain">
