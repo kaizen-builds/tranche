@@ -1,0 +1,20 @@
+[package]
+name = "verifier-clear"
+description = "Groth16 verifier for the Tranche clear circuit (key embedded at build time)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+tranche-groth16 = { path = "../groth16" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+serde_json = "1"
+num-bigint = "0.4"

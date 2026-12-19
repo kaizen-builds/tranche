@@ -2,6 +2,9 @@
 resolver = "2"
 members = [
   "contracts/tranche_book",
+  "contracts/groth16",
+  "contracts/verifier_bid",
+  "contracts/verifier_clear",
 ]
 # mock_rwa builds on OpenZeppelin stellar-tokens 0.8, which still targets
 # soroban-sdk 28; it lives in its own workspace (see docs/decisions.md).

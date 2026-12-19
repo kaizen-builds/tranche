@@ -1,0 +1,16 @@
+[package]
+name = "tranche-groth16"
+description = "Groth16 (BN254) verification for Soroban using the CAP-74/CAP-80 host functions"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

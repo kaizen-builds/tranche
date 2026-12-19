@@ -29,6 +29,12 @@ fn fail(env: &Env, e: Error) -> ! {
     panic_with_error!(env, e)
 }
 
+/// A malformed proof (bad curve point) traps inside the verifier; `try_verify`
+/// turns that into a clean `BadProof` instead of an opaque host error.
+fn verified(env: &Env, verifier: &Address, proof: &Bytes, inputs: &Vec<U256>) -> bool {
+    matches!(VerifierClient::new(env, verifier).try_verify(proof, inputs), Ok(Ok(true)))
+}
+
 fn now(env: &Env) -> u64 {
     env.ledger().timestamp()
 }
@@ -182,7 +188,7 @@ impl TrancheBook {
                 crypto::from_i128(&env, r.reserve),
                 crypto::from_i128(&env, r.supply),
             ];
-            if !VerifierClient::new(&env, &cfg.verifier_bid).verify(&proof, &inputs) {
+            if !verified(&env, &cfg.verifier_bid, &proof, &inputs) {
                 fail(&env, Error::BadProof);
             }
         }
@@ -361,7 +367,7 @@ impl TrancheBook {
         }
 
         let cfg = storage::config(&env);
-        if !VerifierClient::new(&env, &cfg.verifier_clear).verify(&proof, &inputs) {
+        if !verified(&env, &cfg.verifier_clear, &proof, &inputs) {
             fail(&env, Error::BadProof);
         }
         let res = ClearResult { clearing_price, alloc, sold };

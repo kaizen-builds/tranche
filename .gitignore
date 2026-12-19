@@ -8,3 +8,5 @@ dist/
 circuits/build/tmp/
 .soroban/
 deployments/runs/local-*
+circuits/build/*_js/
+circuits/build/*.sym

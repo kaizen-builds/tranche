@@ -139,6 +139,29 @@ export class Settler {
     return { txs, result: sent.result };
   }
 
+  /**
+   * Zk mode: prove the clearing result over every active bid and finalize.
+   * Every active bid needs a valid opening: the circuit binds all of them.
+   */
+  async finalizeZk(roundId: number, startLedger: number, _prover?: unknown): Promise<{ txs: string[]; result: any; proveMs: number }> {
+    const { prove, clearWitnessInput } = await import("./prover.ts");
+    const { round, bids } = await this.collect(roundId, startLedger);
+    const slots: (null | { bidder: string; commitment: bigint; opening: Opening })[] = Array(N_SLOTS).fill(null);
+    for (const b of bids) {
+      if (!b.active) continue;
+      if (!b.opening) throw new Error(`slot ${b.slot} has no valid opening (${b.problem}); cannot prove clearing`);
+      slots[b.slot] = { bidder: b.bidder, commitment: b.commitment, opening: b.opening };
+    }
+    const res = this.computeClearing(round, bids);
+    const input = clearWitnessInput({ roundId, supply: round.supply, reserve: round.reserve, slots, clearingPrice: res.clearingPrice, alloc: res.alloc });
+    const proof = await prove("clear", input);
+    this.log(`clearing proof generated in ${proof.ms} ms`);
+    const book = await this.book();
+    const tx = await (book as any).finalize({ round: roundId, clearing_price: res.clearingPrice, alloc: res.alloc, proof: Buffer.from(proof.proof) });
+    const sent = await tx.signAndSend();
+    return { txs: [sent.sendTransactionResponse.hash], result: sent.result, proveMs: proof.ms };
+  }
+
   async settle(roundId: number): Promise<{ tx: string; proceeds: bigint }> {
     const book = await this.book();
     const tx = await (book as any).settle({ round: roundId });

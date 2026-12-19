@@ -53,3 +53,25 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   account, and a missing trustline makes `settle` fail with SAC error #13. The demo adds it.
 - Accounts are funded with one friendbot call plus one `createAccount` batch: the local friendbot
   fails under parallel requests, and it is kinder to testnet friendbot too.
+
+## 2026-12-19: Circuits and verifiers (Gate 3 locally)
+
+- Circuits: `bid_validity` has 1,259 constraints and `clear` (N = 8) has 9,264. Local Powers of Tau is
+  2^14 (`circuits/setup.sh`), with a single local contribution plus beacon on each phase. **Production
+  needs a public ceremony.**
+- No hashing of public inputs was needed: Groth16 verification with 28 public inputs costs about 35M
+  CPU instructions in the host (one `g1_msm` plus one 4-pair `pairing_check`), against a 100M
+  per-transaction limit. The bid verifier with 6 inputs costs about 28M.
+- The verifier is our own small implementation (`contracts/groth16`), written for soroban-sdk 30. It
+  follows the structure of Nethermind's stellar-private-payments verifier and snarkjs' Solidity
+  template, but no code was copied, so no GPL obligations apply. It rejects public inputs `>= r`
+  (aliasing), wrong proof length and a wrong input count.
+- One verifier contract per key, as the brief asks: `scripts/gen-verifier.mjs` writes
+  `contracts/verifier_*/src/vk.rs` from `circuits/build/*.vkey.json`.
+- `tranche_book` calls `try_verify`, so a malformed proof (an invalid curve point that traps inside the
+  verifier) still surfaces as `BadProof` (#6).
+- Circuit-level validity: `clear.circom` recomputes `valid_i` (reserve, qty bounds) even though bid
+  proofs already enforce it, so the circuit is exactly the shared rule.
+- Known liveness limit (Zk mode): if a bidder encrypts a wrong opening to the settler, the settler
+  can't prove clearing (every active commitment must open), and the round ends via
+  `cancel_expired` with full refunds. Verifiable encryption would fix this; that is future work.
