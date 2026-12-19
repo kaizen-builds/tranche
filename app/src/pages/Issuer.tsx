@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { chain } from "../lib/rpc.ts";
 import { addDemoInvestors, loadSandbox, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
-import { loadRound, STATUS, type ResultView, type RoundView } from "../lib/book.ts";
+import { loadRound, statusLabel, type ResultView, type RoundView } from "../lib/book.ts";
 import { parseUsd, roundInputProblem, timeLeft, usdc } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
 import { Coins, Doc, Shield, Users, Check } from "../icons.tsx";
@@ -209,7 +209,7 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
     <div className="card roundcard">
       <div className="rc-head">
         <div>
-          <b>Round {id}</b> <Badge tone={round.status === 0 ? "open" : round.status === 3 ? "warn" : "done"}>{STATUS[round.status]}</Badge>
+          <b>Round {id}</b> <Badge tone={statusLabel(round).tone}>{statusLabel(round).text}</Badge>
           <div className="dim">
             {String(round.supply)} tTBILL · reserve {usdc(round.reserve)} · {round.active} sealed bid{round.active === 1 ? "" : "s"} ·{" "}
             {closed ? "bidding closed" : `closes in ${timeLeft(Number(round.close_at))}`}

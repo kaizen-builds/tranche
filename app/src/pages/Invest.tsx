@@ -3,7 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { prepareBid, suggestEscrow } from "@tranche/demo";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { chain } from "../lib/rpc.ts";
-import { loadConfig, loadRound, isEligible, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
+import { latestRoundOnChain, loadConfig, loadRound, isEligible, usdcBalance, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
 import { loadSandbox, fundInvestor } from "../lib/sandbox.ts";
 import { browserProver } from "../lib/prover.ts";
 import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
@@ -21,9 +21,9 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   const [book, setBook] = useState(props.book ?? sb?.book ?? DEPLOYMENT.contracts.tranche_book);
   const [roundId, setRoundId] = useState(props.round ?? String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
   const [state, setState] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
-  const [eligible, setEligible] = useState<boolean | null>(null);
-  /** undefined: loading; null: no USDC trustline. */
-  const [balance, setBalance] = useState<bigint | null | undefined>(undefined);
+  const [eligible, setEligible] = useState<boolean | null | "error">(null);
+  /** undefined: loading; null: no demo USDC; "error": couldn't read it. */
+  const [balance, setBalance] = useState<bigint | null | undefined | "error">(undefined);
   const [price, setPrice] = useState("1.00");
   const [qty, setQty] = useState("200");
   const [busy, setBusy] = useState<string | null>(null);
@@ -33,6 +33,14 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   const [loadError, setLoadError] = useState<unknown>(null);
 
   // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
+  // With no desk and no round in the link, start on the main book's newest round, read from the chain.
+  useEffect(() => {
+    if (props.round || sb) return;
+    let live = true;
+    latestRoundOnChain(DEPLOYMENT.contracts.tranche_book).then((r) => live && r > 0 && setRoundId((cur) => (cur === String(LATEST_RUN.roundId) ? String(r) : cur)), () => {});
+    return () => { live = false; };
+  }, []);
+
   useEffect(() => {
     setState(null);
     setEligible(null);
@@ -44,17 +52,21 @@ export function Invest(props: { book?: string; round?: string } = {}) {
     // Keep showing the last values while a refresh runs, so the panel never flashes stale "no" states.
     if (!book || !roundId) return;
     let live = true;
-    (async () => {
-      const s = await loadRound(book, Number(roundId));
-      if (!live) return;
-      setState(s);
-      if (signer) {
-        setEligible(await isEligible(book, Number(roundId), signer.publicKey).catch(() => null));
-        const cfg = await loadConfig(book);
-        const r: any = await chain.reader(cfg.usdc, cfg.admin);
-        setBalance(await r.balance({ id: signer.publicKey }).then((x: any) => BigInt(x.result)).catch(() => null));
-      }
-    })().catch((e) => live && setLoadError(e));
+    // The round, the allowlist and the balance load separately, so one failure can't leave the others on "…".
+    loadRound(book, Number(roundId)).then(
+      (s) => live && (setState(s), setLoadError(null)),
+      (e) => live && setLoadError(e),
+    );
+    if (signer) {
+      isEligible(book, Number(roundId), signer.publicKey).then(
+        (ok) => live && setEligible(ok),
+        () => live && setEligible("error"),
+      );
+      usdcBalance(book, signer.publicKey).then(
+        (b) => live && setBalance(b),
+        () => live && setBalance("error"),
+      );
+    }
     return () => { live = false; };
   }, [book, roundId, signer, n]);
 
@@ -127,10 +139,10 @@ export function Invest(props: { book?: string; round?: string } = {}) {
           {signer && (
             <dl className="kv">
               <dt>Approved for round</dt>
-              <dd>{eligible === null ? "…" : eligible ? <Badge tone="done">yes</Badge> : <Badge tone="warn">no, ask the issuer</Badge>}</dd>
+              <dd>{eligible === null ? "checking…" : eligible === "error" ? <span className="dim">can't check this round</span> : eligible ? <Badge tone="done">yes</Badge> : <Badge tone="warn">no, ask the issuer</Badge>}</dd>
               <dt>USDC balance</dt>
               <dd>
-                {balance === undefined ? "…" : balance === null ? "no demo USDC yet" : `${usdc(balance)} USDC`}{" "}
+                {balance === undefined ? "checking…" : balance === "error" ? <span className="dim">can't read it right now</span> : balance === null ? "no demo USDC yet" : `${usdc(balance)} USDC`}{" "}
                 {sb && book === sb.book && (
                   <button className="ghost small" disabled={!!busy} onClick={() => act("faucet", () => fundInvestor(sb, signer))}>
                     {busy === "faucet" ? "…" : "get 1,000 demo USDC"}

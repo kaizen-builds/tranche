@@ -6,6 +6,16 @@ import { chain } from "./rpc.ts";
 export const STATUS = ["Open", "Finalized", "Settled", "Cancelled"] as const;
 export const MODE = ["ZK", "Reveal"] as const;
 
+/**
+ * What a person should read for a round's state. On-chain a round stays "Open" until the settler
+ * finalizes, even after its close time, so that case is shown as "Bidding closed".
+ */
+export function statusLabel(r: { status: number; close_at: bigint | number }, nowSec = Date.now() / 1000): { text: string; tone: "open" | "warn" | "done" } {
+  if (r.status === 0) return Number(r.close_at) <= nowSec ? { text: "Bidding closed", tone: "warn" } : { text: "Open for bids", tone: "open" };
+  if (r.status === 3) return { text: "Cancelled", tone: "warn" };
+  return { text: STATUS[r.status] ?? "Unknown", tone: "done" };
+}
+
 export interface RoundView {
   id: number;
   issuer: string;
@@ -41,7 +51,16 @@ export interface ResultView {
 const enumNum = (v: any): number => (typeof v === "number" ? v : Array.isArray(v) ? ["Zk", "Reveal", "Open", "Finalized", "Settled", "Cancelled"].indexOf(v[0]) : Number(v));
 
 export async function reader(book: string) {
-  return chain.reader(book, DEPLOYMENT.admin);
+  let r: any;
+  try {
+    r = await chain.reader(book, DEPLOYMENT.admin);
+  } catch (e) {
+    if (/contract instance|not found|MissingValue|does not exist/i.test(String((e as Error)?.message ?? e)))
+      throw new InputError("There is no contract at this address on Stellar testnet. Check the book address.");
+    throw e;
+  }
+  if (typeof r.get_round !== "function" || typeof r.get_config !== "function") throw new InputError("This contract is not a Tranche book.");
+  return r;
 }
 
 /** A message a person can act on, shown instead of a crash. */
@@ -80,10 +99,30 @@ export async function loadRound(book: string, id: number) {
   return { round: round as RoundView, bids, result: result ?? null };
 }
 
+/** The newest round on a book (0 if it has none), read from the contract. */
+export async function latestRoundOnChain(book: string): Promise<number> {
+  checkBook(book);
+  const r: any = await reader(book);
+  return Math.max(0, Number((await r.next_round()).result) - 1);
+}
+
 export async function loadConfig(book: string) {
   checkBook(book);
   const r: any = await reader(book);
   return (await r.get_config()).result as { admin: string; verifier_bid: string; verifier_clear: string; usdc: string; settler_pubkey: Uint8Array; auditor_pubkey: Uint8Array };
+}
+
+/** The book's USDC balance of an address; null if it has no USDC trustline yet. */
+export async function usdcBalance(book: string, who: string): Promise<bigint | null> {
+  const cfg = await loadConfig(book);
+  const r: any = await chain.reader(cfg.usdc, cfg.admin);
+  try {
+    return BigInt((await r.balance({ id: who })).result);
+  } catch (e) {
+    // A Stellar Asset Contract refuses to read a balance the account has no trustline for.
+    if (/trustline|#13\b|MissingValue/i.test(String((e as Error)?.message ?? e))) return null;
+    throw e;
+  }
 }
 
 export async function isEligible(book: string, round: number, who: string): Promise<boolean> {
