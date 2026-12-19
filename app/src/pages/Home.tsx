@@ -21,8 +21,8 @@ function Book() {
   // Cumulative demand from the top of the book, against the 1,000-unit tranche.
   let cum = 0;
   return (
-    <div className="chart" data-reveal role="img" aria-label="Cumulative demand reaches the 1,000 unit supply at 0.99">
-      <div className="chead mono"><span>Bid</span><span>Demand, highest price first</span><span>Gets</span></div>
+    <div className="chart" data-reveal role="img" aria-label="Cumulative demand reaches the 1,000 unit supply at bid D, price 0.99, which becomes the clearing price for every winner">
+      <div className="chead mono"><span>Bid, price</span><span>Demand, highest price first</span><span>Gets</span></div>
       {BOOK.map(([name, price, qty, alloc], i) => {
         const from = cum;
         cum += qty;
@@ -34,6 +34,7 @@ function Book() {
               {alloc > 0 && <div className="cbar fill" style={{ left: `${(from / DEMAND) * 100}%`, width: `${(alloc / DEMAND) * 100}%` }} />}
             </div>
             <span className="cqty mono">{alloc}<i>/{qty}</i></span>
+            {alloc > 0 && alloc < qty && <span className="cmark mono">D's 0.99 meets supply: every winner pays it</span>}
           </div>
         );
       })}
@@ -93,7 +94,7 @@ export function Home() {
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
             2 min 20 s to 4 min, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
-            or keys needed.
+            or keys needed. Testnet slow? <a href="#/run?replay=1">Watch a verified replay</a> (labelled, not live).
           </p>
         </div>
         <div className="hero-art">

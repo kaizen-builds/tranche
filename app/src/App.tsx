@@ -125,7 +125,7 @@ export function App() {
   });
   let page;
   switch (first) {
-    case "run": page = <Run />; break;
+    case "run": page = <Run query={route.query} />; break;
     case "round": page = <Round book={route.path[1]} id={Number(route.path[2])} />; break;
     case "auditor": page = <Auditor query={route.query} />; break;
     case "issuer": page = <Issuer />; break;

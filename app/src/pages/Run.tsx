@@ -25,7 +25,7 @@ const STAGES: { label: string; hint: string; done: (s: Step[], rec: StoryRecord 
   { label: "Checks", hint: "10 checks, each linked", done: (_s, r) => !!r },
 ];
 
-export function Run() {
+export function Run({ query }: { query: URLSearchParams }) {
   // A finished run is kept in this browser, so leaving the page or reloading doesn't lose it.
   const [saved] = useState(loadLastRun);
   const [steps, setSteps] = useState<Step[]>(saved?.steps ?? []);
@@ -36,7 +36,10 @@ export function Run() {
   const [t0, setT0] = useState(saved?.t0 ?? 0);
   const [now, setNow] = useState(Date.now());
   const logEnd = useRef<HTMLLIElement>(null);
-  const [replay, setReplay] = useState(false);
+  // The replay lives in the address (#/run?replay=1), so it can be linked to and Back leaves it.
+  const replay = query.get("replay") === "1";
+  const setReplay = (on: boolean) => { window.location.hash = on ? "#/run?replay=1" : "#/run"; };
+  useEffect(() => { window.scrollTo(0, 0); }, [replay]);
 
   useEffect(() => {
     if (state !== "running") return;
@@ -58,6 +61,7 @@ export function Run() {
     setError(null);
     setState("running");
     setRestored(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
     const started = Date.now();
     setT0(started);
     const log: Step[] = [];
@@ -105,7 +109,8 @@ export function Run() {
           : null; // before the round opens, setup time depends on testnet and the machine: no fake countdown
 
   const slowFaucet = state === "running" && elapsed > SLOW_SETUP_SECS && !steps.some((s) => /^created/.test(s.step));
-  const netError = state === "error" && !rec && /friendbot|fetch|network|timed? ?out|429|50\d/i.test(String((error as Error)?.message ?? error));
+  // Any stop before the round settles (faucet, RPC, timeout) offers the replay; a live run is never faked.
+  const netError = state === "error" && !steps.some((s) => s.kind === "settle");
 
   if (replay) {
     return (
@@ -185,7 +190,7 @@ export function Run() {
             <ErrorNote error={error} />
             {(slowFaucet || netError) && (
               <p className="blocked replay-offer">
-                {slowFaucet ? `Testnet's faucet hasn't answered in ${elapsed} s.` : "Testnet didn't answer."} You can keep waiting, or{" "}
+                {slowFaucet ? `Testnet's faucet hasn't answered in ${elapsed} s.` : "This live run stopped before settling."} You can keep waiting, or{" "}
                 <button className="ghost small" onClick={() => setReplay(true)}>watch a verified replay of the last settled round</button>{" "}
                 (clearly labelled, not live).
               </p>

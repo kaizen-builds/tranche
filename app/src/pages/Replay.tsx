@@ -8,6 +8,7 @@ import { Tx } from "../ui.tsx";
 import { Check as CheckIcon, Cross } from "../icons.tsx";
 
 const RUN = LATEST_RUN as RecordedRun;
+const expectFail = (step: string) => /cheat|tampered|FAILED/i.test(step);
 const STEP_MS = 260;
 
 /** Horizon's view of one transaction: true succeeded, false failed, undefined not found or unreadable. */
@@ -87,7 +88,11 @@ export function Replay({ onExit }: { onExit: () => void }) {
                 <span>
                   {s.step}{" "}
                   {s.tx && <Tx hash={s.tx} />}
-                  {s.tx && ledger[s.tx] !== undefined && <span className={`pill ${ledger[s.tx] ? "ok" : "bad"}`}>{ledger[s.tx] ? "on ledger: success" : "on ledger: failed"}</span>}
+                  {s.tx && ledger[s.tx] !== undefined && (
+                    expectFail(s.step)
+                      ? <span className={`pill ${ledger[s.tx] ? "bad" : "ok"}`}>{ledger[s.tx] ? "on ledger: success (should have failed)" : "on ledger: failed, as it should"}</span>
+                      : <span className={`pill ${ledger[s.tx] ? "ok" : "bad"}`}>{ledger[s.tx] ? "on ledger: success" : "on ledger: failed"}</span>
+                  )}
                 </span>
               </li>
             ))}
@@ -104,6 +109,9 @@ export function Replay({ onExit }: { onExit: () => void }) {
           {checks ? (
             <>
               <h3 className="replay-score">{passed} of {checks.length} checks match testnet now</h3>
+              <p className="fine">
+                One recorded transaction is meant to fail: the cheating settler's. A check passes when the ledger shows it failed.
+              </p>
               <ul className="checks">
                 {checks.map((c) => (
                   <li key={c.label} className={c.ok ? "ok" : "bad"}>

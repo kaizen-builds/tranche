@@ -591,3 +591,7 @@ details.limits[open] summary::before { content: "– "; }
   .factcard dt, .factcard dd { padding: 0.32rem 0; }
   .hero .cta { margin-top: 0; }
 }
+.crow.part { height: auto; min-height: 30px; row-gap: 0.15rem; padding: 0.2rem 0; }
+.cmark { grid-column: 2 / -1; justify-self: end; position: relative; z-index: 1; background: var(--surface); padding: 0 0.2rem; font-size: 0.68rem; color: var(--primary); font-weight: 600; }
+/* loading states: readable text, not faint grey */
+.running, .page-loading { color: var(--ink); font-weight: 500; }
