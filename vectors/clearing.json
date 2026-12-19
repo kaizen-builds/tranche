@@ -1,0 +1,730 @@
+{
+ "units": {
+  "price": "USDC base units (7 decimals) per whole asset unit",
+  "qty": "whole asset units"
+ },
+ "cases": [
+  {
+   "name": "story_lagoon_treasury",
+   "description": "The README demo: 8 bids, D is marginal and partially filled",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10100000",
+     "qty": "250"
+    },
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    {
+     "price": "9900000",
+     "qty": "400"
+    },
+    {
+     "price": "9800000",
+     "qty": "200"
+    },
+    {
+     "price": "9700000",
+     "qty": "500"
+    },
+    {
+     "price": "9600000",
+     "qty": "100"
+    },
+    {
+     "price": "9500000",
+     "qty": "300"
+    }
+   ],
+   "expected": {
+    "clearingPrice": "9900000",
+    "alloc": [
+     "300",
+     "250",
+     "300",
+     "150",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1000",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "undersubscribed",
+   "description": "Demand 500 < supply 1000: all filled at the lowest valid price, 500 unsold",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "300",
+     "200",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "500",
+    "unsold": "500"
+   }
+  },
+  {
+   "name": "exactly_subscribed",
+   "description": "Demand == supply counts as undersubscribed: lowest price, everyone filled",
+   "supply": "500",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "300",
+     "200",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "500",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "tie_at_clearing_price",
+   "description": "Two bids tie at p*; remainder 600 goes in slot order (300 then 300 of 500)",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10500000",
+     "qty": "400"
+    },
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    {
+     "price": "10000000",
+     "qty": "500"
+    },
+    {
+     "price": "9900000",
+     "qty": "200"
+    },
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "400",
+     "300",
+     "300",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1000",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "tie_order_is_slot_order",
+   "description": "Ties fill by slot, not by size",
+   "supply": "100",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10000000",
+     "qty": "80"
+    },
+    {
+     "price": "10000000",
+     "qty": "80"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "80",
+     "20",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "100",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "all_below_reserve",
+   "description": "No valid bid: clearing price 0, nothing sold",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "9000000",
+     "qty": "100"
+    },
+    {
+     "price": "9400000",
+     "qty": "50"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "0",
+    "alloc": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "0",
+    "unsold": "1000"
+   }
+  },
+  {
+   "name": "single_bidder_full",
+   "description": "One bidder takes the whole tranche",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10000000",
+     "qty": "1000"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "1000",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1000",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "single_bidder_partial",
+   "description": "One bidder, 600 units unsold",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10000000",
+     "qty": "400"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "400",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "400",
+    "unsold": "600"
+   }
+  },
+  {
+   "name": "empty_slots_interleaved",
+   "description": "Withdrawn/empty slots are skipped",
+   "supply": "500",
+   "reserve": "9500000",
+   "bids": [
+    null,
+    {
+     "price": "10100000",
+     "qty": "300"
+    },
+    null,
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    null,
+    {
+     "price": "9900000",
+     "qty": "100"
+    },
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "0",
+     "300",
+     "0",
+     "200",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "500",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "marginal_exact_fill",
+   "description": "Demand at 1.01 equals supply exactly: p* = 1.01, no partial fill",
+   "supply": "550",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10100000",
+     "qty": "250"
+    },
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    {
+     "price": "9900000",
+     "qty": "400"
+    },
+    {
+     "price": "9800000",
+     "qty": "200"
+    },
+    {
+     "price": "9700000",
+     "qty": "500"
+    },
+    {
+     "price": "9600000",
+     "qty": "100"
+    },
+    {
+     "price": "9500000",
+     "qty": "300"
+    }
+   ],
+   "expected": {
+    "clearingPrice": "10100000",
+    "alloc": [
+     "300",
+     "250",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "550",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "reserve_filters_low_bids",
+   "description": "Bids under reserve 0.97 are ignored; result unchanged",
+   "supply": "1000",
+   "reserve": "9700000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10100000",
+     "qty": "250"
+    },
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    {
+     "price": "9900000",
+     "qty": "400"
+    },
+    {
+     "price": "9800000",
+     "qty": "200"
+    },
+    {
+     "price": "9700000",
+     "qty": "500"
+    },
+    {
+     "price": "9600000",
+     "qty": "100"
+    },
+    {
+     "price": "9500000",
+     "qty": "300"
+    }
+   ],
+   "expected": {
+    "clearingPrice": "9900000",
+    "alloc": [
+     "300",
+     "250",
+     "300",
+     "150",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1000",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "all_same_price",
+   "description": "8 equal prices, oversubscribed: first five slots filled",
+   "supply": "1000",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    },
+    {
+     "price": "10000000",
+     "qty": "200"
+    }
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "200",
+     "200",
+     "200",
+     "200",
+     "200",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1000",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "zero_qty_invalid",
+   "description": "qty 0 is invalid and ignored",
+   "supply": "100",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "11000000",
+     "qty": "0"
+    },
+    {
+     "price": "10000000",
+     "qty": "100"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "0",
+     "100",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "100",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "qty_above_supply_invalid",
+   "description": "qty > supply is invalid and ignored",
+   "supply": "100",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "11000000",
+     "qty": "101"
+    },
+    {
+     "price": "10000000",
+     "qty": "60"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "10000000",
+    "alloc": [
+     "0",
+     "60",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "60",
+    "unsold": "40"
+   }
+  },
+  {
+   "name": "price_equals_reserve",
+   "description": "A bid exactly at reserve is valid",
+   "supply": "100",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "9500000",
+     "qty": "100"
+    },
+    {
+     "price": "9600000",
+     "qty": "50"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "9500000",
+    "alloc": [
+     "50",
+     "50",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "100",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "supply_one",
+   "description": "Supply of one unit goes to the highest bid",
+   "supply": "1",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10000000",
+     "qty": "1"
+    },
+    {
+     "price": "20000000",
+     "qty": "1"
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "expected": {
+    "clearingPrice": "20000000",
+    "alloc": [
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "1",
+    "unsold": "0"
+   }
+  },
+  {
+   "name": "high_bid_takes_all_oversubscribed",
+   "description": "Top bid alone covers supply",
+   "supply": "300",
+   "reserve": "9500000",
+   "bids": [
+    {
+     "price": "10200000",
+     "qty": "300"
+    },
+    {
+     "price": "10100000",
+     "qty": "250"
+    },
+    {
+     "price": "10000000",
+     "qty": "300"
+    },
+    {
+     "price": "9900000",
+     "qty": "400"
+    },
+    {
+     "price": "9800000",
+     "qty": "200"
+    },
+    {
+     "price": "9700000",
+     "qty": "500"
+    },
+    {
+     "price": "9600000",
+     "qty": "100"
+    },
+    {
+     "price": "9500000",
+     "qty": "300"
+    }
+   ],
+   "expected": {
+    "clearingPrice": "10200000",
+    "alloc": [
+     "300",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "sold": "300",
+    "unsold": "0"
+   }
+  }
+ ]
+}

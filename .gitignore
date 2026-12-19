@@ -1,0 +1,9 @@
+node_modules/
+target/
+.env
+.env.local
+*.log
+.stellar/
+dist/
+circuits/build/tmp/
+.soroban/

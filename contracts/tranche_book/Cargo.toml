@@ -1,0 +1,20 @@
+[package]
+name = "tranche-book"
+description = "Confidential book-building for tokenized RWA tranches"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["hazmat-crypto"] }
+soroban-poseidon = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["hazmat-crypto", "testutils"] }
+serde_json = "1"
+num-bigint = "0.4"
