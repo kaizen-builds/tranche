@@ -7,7 +7,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Address, xdr } from "@stellar/stellar-sdk";
-import { Chain, REPO_ROOT, loadDeployment, loadNet } from "@tranche/chain";
+import { Chain, loadNet } from "@tranche/chain";
+import { REPO_ROOT, loadDeployment } from "@tranche/chain/node";
 import { clear } from "@tranche/clearing";
 import { readSealedBids } from "@tranche/settler";
 

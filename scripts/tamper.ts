@@ -3,7 +3,8 @@
 //   npm run test:tamper
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Chain, REPO_ROOT, loadDeployment, loadNet } from "@tranche/chain";
+import { Chain, loadNet } from "@tranche/chain";
+import { REPO_ROOT, loadDeployment } from "@tranche/chain/node";
 
 const net = loadNet();
 const d = loadDeployment(net.name);

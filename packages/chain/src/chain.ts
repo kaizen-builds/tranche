@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256 } from "@noble/hashes/sha2.js";
 import {
   Address,
   SorobanDataBuilder,
@@ -86,12 +86,12 @@ export class Chain {
   }
 
   /** Upload wasm (idempotent: skipped if the code already exists); returns its hex hash. */
-  async uploadWasm(source: Keypair, wasm: Buffer): Promise<string> {
-    const hash = createHash("sha256").update(wasm).digest();
+  async uploadWasm(source: Keypair, wasm: Uint8Array): Promise<string> {
+    const hash = Buffer.from(sha256(wasm));
     const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
     const existing = await this.server.getLedgerEntries(key);
     if (existing.entries.length === 0) {
-      await this.soroban(source, Operation.uploadContractWasm({ wasm }));
+      await this.soroban(source, Operation.uploadContractWasm({ wasm: Buffer.from(wasm) }));
     }
     return hash.toString("hex");
   }

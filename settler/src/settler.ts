@@ -3,6 +3,7 @@ import type { Chain } from "@tranche/chain";
 import { clear, type ClearingResult, N_SLOTS } from "@tranche/clearing";
 import { commitment, openSealed, type BoxKeypair, type Opening } from "@tranche/core";
 import { readSealedBids, type SealedBid } from "./events.ts";
+import { clearWitnessInput, type ClearProver } from "./prover-core.ts";
 
 export interface CollectedBid {
   slot: number;
@@ -58,9 +59,12 @@ export class Settler {
   /** Stellar account that pays fees for finalize/settle. */
   readonly signer: Keypair;
   readonly log: Log;
+  /** Needed for Zk mode: settler/src/prover.ts (Node) or the app's browser prover. */
+  readonly clearProver?: ClearProver;
 
-  constructor(chain: Chain, bookId: string, boxKeys: BoxKeypair, signer: Keypair, log: Log = () => {}) {
+  constructor(chain: Chain, bookId: string, boxKeys: BoxKeypair, signer: Keypair, log: Log = () => {}, clearProver?: ClearProver) {
     this.chain = chain;
+    this.clearProver = clearProver;
     this.bookId = bookId;
     this.boxKeys = boxKeys;
     this.signer = signer;
@@ -144,7 +148,7 @@ export class Settler {
    * Every active bid needs a valid opening: the circuit binds all of them.
    */
   async proveZk(roundId: number, startLedger: number): Promise<{ result: ClearingResult; proof: Uint8Array; proveMs: number }> {
-    const { prove, clearWitnessInput } = await import("./prover.ts");
+    if (!this.clearProver) throw new Error("Settler needs a clearProver for Zk mode");
     const { round, bids } = await this.collect(roundId, startLedger);
     const slots: (null | { bidder: string; commitment: bigint; opening: Opening })[] = Array(N_SLOTS).fill(null);
     for (const b of bids) {
@@ -154,7 +158,7 @@ export class Settler {
     }
     const result = this.computeClearing(round, bids);
     const input = clearWitnessInput({ roundId, supply: round.supply, reserve: round.reserve, slots, clearingPrice: result.clearingPrice, alloc: result.alloc });
-    const p = await prove("clear", input);
+    const p = await this.clearProver(input);
     this.log(`clearing proof generated in ${p.ms} ms`);
     return { result, proof: p.proof, proveMs: p.ms };
   }

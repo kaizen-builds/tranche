@@ -1,5 +1,5 @@
 // Builds runStory's `use` option from deployments/<network>.json + .env.<network>.
-import { loadDeployment, loadEnvFile, requireEnv } from "@tranche/chain";
+import { loadDeployment, loadEnvFile, requireEnv } from "@tranche/chain/node";
 
 export function useDeployment(network: string) {
   loadEnvFile(network);

@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { Chain, REPO_ROOT, appendEnvFile, loadEnvFile, loadNet, saveDeployment, type Deployment } from "@tranche/chain";
+import { Chain, loadNet, type Deployment } from "@tranche/chain";
+import { REPO_ROOT, appendEnvFile, loadEnvFile, saveDeployment } from "@tranche/chain/node";
 import { keypairFromSeed, fromHex, toHex } from "@tranche/core";
 import { WASM } from "@tranche/demo";
 

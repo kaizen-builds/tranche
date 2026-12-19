@@ -6,13 +6,10 @@
  *
  * Every account and contract is fresh, so the run needs nothing but friendbot.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { randomBytes } from "node:crypto";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { Chain, REPO_ROOT, measureTx, type Deployment, type Net, type TxCost } from "@tranche/chain";
+import { Chain, measureTx, type Deployment, type Net, type TxCost } from "@tranche/chain";
 import { clear } from "@tranche/clearing";
-import { keypairFromSeed, fromHex, openSealed, commitment, type BoxKeypair } from "@tranche/core";
+import { keypairFromSeed, fromHex, openSealed, commitment, randomBytes, type BoxKeypair } from "@tranche/core";
 import { Settler } from "@tranche/settler";
 import { prepareBid, type Prover } from "./bid.ts";
 
@@ -59,6 +56,11 @@ export interface StoryOptions {
   biddingSecs?: number;
   /** Required in zk mode: generates bid and clearing proofs. */
   prover?: Prover;
+  /**
+   * Contract code for fresh deployments: wasm hashes already uploaded to the
+   * network (browser), or a loader whose bytes are uploaded when missing (Node).
+   */
+  code?: { hashes?: Partial<Record<keyof typeof WASM, string>>; load?: (name: keyof typeof WASM) => Promise<Uint8Array> };
   onStep?: (s: StoryStep) => void;
   /**
    * Run on an existing deployment instead of deploying fresh contracts.
@@ -91,10 +93,6 @@ export interface StoryRecord {
   steps: StoryStep[];
   checks: { name: string; ok: boolean; detail?: string }[];
   costs?: Record<string, TxCost[]>;
-}
-
-function wasm(path: string): Buffer {
-  return readFileSync(join(REPO_ROOT, path));
 }
 
 export const WASM = {
@@ -158,9 +156,12 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     step({ step: "using the deployed contracts", detail: `tranche_book ${bookId}` });
   } else {
     const hashes: Record<string, string> = {};
-    for (const [k, p] of Object.entries(WASM)) {
+    for (const k of Object.keys(WASM) as (keyof typeof WASM)[]) {
       if (opts.mode === "reveal" && k.startsWith("verifier")) continue;
-      hashes[k] = await chain.uploadWasm(issuer, wasm(p));
+      const known = opts.code?.hashes?.[k];
+      if (known) hashes[k] = known;
+      else if (opts.code?.load) hashes[k] = await chain.uploadWasm(issuer, await opts.code.load(k));
+      else throw new Error(`no wasm hash or loader for ${k}`);
     }
     const tbill = await chain.deploy(issuer, hashes.mock_rwa, { admin: issuer.publicKey(), name: "Lagoon T-Bill", symbol: "tTBILL" });
     tbillId = tbill.contractId;
@@ -246,7 +247,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   }
 
   // ---------------------------------------------------------------- settle
-  const settler = new Settler(chain, bookId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }));
+  const settler = new Settler(chain, bookId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }), opts.prover?.proveClear);
   let fin;
   let proveMs: number | undefined;
   if (opts.mode === "zk") {

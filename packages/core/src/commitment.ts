@@ -1,9 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { Address } from "@stellar/stellar-sdk";
 // circomlibjs ships no types
 // @ts-ignore
 import { buildPoseidon } from "circomlibjs";
-import { FIELD_R, fromBytes } from "./field.ts";
+import { FIELD_R, fromBytes, randomBytes } from "./field.ts";
 
 let poseidonP: Promise<any> | null = null;
 function poseidon() {
@@ -23,7 +23,7 @@ export async function poseidonHash(inputs: bigint[]): Promise<bigint> {
  */
 export function addrField(address: string): bigint {
   const xdr = Address.fromString(address).toScVal().toXDR();
-  const digest = createHash("sha256").update(xdr).digest();
+  const digest = sha256(new Uint8Array(xdr));
   return fromBytes(digest.subarray(0, 31));
 }
 

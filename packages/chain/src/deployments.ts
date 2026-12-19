@@ -1,30 +1,10 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Deployment } from "./types.ts";
 
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-export interface Deployment {
-  network: string;
-  passphrase: string;
-  rpcUrl: string;
-  deployedAt: string;
-  admin: string;
-  contracts: {
-    tranche_book: string;
-    verifier_bid: string | null;
-    verifier_clear: string | null;
-    usdc: string;
-    tTBILL: string;
-  };
-  usdcAsset: { code: string; issuer: string };
-  wasmHashes: Record<string, string>;
-  settlerPubkey: string;
-  auditorPubkey: string;
-  /** tx hashes of notable actions, appended by scripts (e2e, judge mode). */
-  txs: Record<string, string>;
-  rounds: Record<string, unknown>;
-}
 
 export function deploymentPath(network: string): string {
   return join(REPO_ROOT, "deployments", `${network}.json`);

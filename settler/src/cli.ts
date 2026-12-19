@@ -5,10 +5,11 @@
 // Env: SETTLER_SECRET (X25519 seed, hex), SETTLER_ACCOUNT_SECRET (pays fees).
 import { parseArgs } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Chain, loadDeployment, loadEnvFile, loadNet, requireEnv } from "@tranche/chain";
+import { Chain, loadNet } from "@tranche/chain";
+import { loadDeployment, loadEnvFile, requireEnv } from "@tranche/chain/node";
 import { fromHex, keypairFromSeed } from "@tranche/core";
 import { Settler } from "./settler.ts";
-import { shutdownProver } from "./prover.ts";
+import { nodeClearProver, shutdownProver } from "./prover.ts";
 
 const { values } = parseArgs({
   options: {
@@ -31,6 +32,7 @@ const settler = new Settler(
   await keypairFromSeed(fromHex(requireEnv("SETTLER_SECRET"))),
   Keypair.fromSecret(requireEnv("SETTLER_ACCOUNT_SECRET")),
   (m) => console.log(`• ${m}`),
+  nodeClearProver,
 );
 const roundId = Number(values.round);
 // BidSealed events are read from this ledger on (default: the oldest the RPC keeps, ~7 days).

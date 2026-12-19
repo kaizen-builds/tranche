@@ -4,17 +4,20 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { loadNet, REPO_ROOT } from "@tranche/chain";
-import { runStory } from "@tranche/demo";
+import { loadNet } from "@tranche/chain";
+import { REPO_ROOT } from "@tranche/chain/node";
+import { runStory, WASM } from "@tranche/demo";
+import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
-import { deploymentPath } from "@tranche/chain";
+import { deploymentPath } from "@tranche/chain/node";
 import { useDeployment } from "./story-args.ts";
 
 const { values } = parseArgs({ options: { mode: { type: "string", default: "zk" }, "bidding-secs": { type: "string" }, fresh: { type: "boolean", default: false } } });
 const mode = values.mode as "zk" | "reveal";
 const net = loadNet();
-let prover;
-if (mode === "zk") prover = (await import("@tranche/settler/prover")).nodeProver();
+const P = await import("@tranche/settler/prover");
+const prover = { ...P.nodeProver(), proveClear: P.nodeClearProver };
+const code = { load: async (name: keyof typeof WASM) => new Uint8Array(readFileSync(join(REPO_ROOT, WASM[name]))) };
 
 console.log(`Tranche e2e on ${net.name} (${mode} mode)\n`);
 // Default: run on the canonical deployment when it exists; --fresh deploys new contracts.
@@ -24,7 +27,8 @@ const rec = await runStory({
   net,
   mode,
   use,
-  prover,
+  code,
+  prover: mode === "zk" ? prover : undefined,
   biddingSecs: values["bidding-secs"] ? Number(values["bidding-secs"]) : undefined,
   onStep: (s) => console.log(`${s.ok === undefined ? "•" : s.ok ? "✓" : "✗"} ${s.step}${s.detail ? `  [${s.detail}]` : ""}${s.link ? `\n    ${s.link}` : s.tx ? `  tx ${s.tx}` : ""}`),
 });
@@ -38,4 +42,5 @@ for (const [kind, list] of Object.entries(rec.costs ?? {})) {
 }
 const failed = rec.checks.filter((c) => !c.ok);
 console.log(`\n${rec.checks.length - failed.length} checks passed, ${failed.length} failed, in ${rec.seconds}s`);
+await P.shutdownProver();
 process.exit(failed.length ? 1 : 0);

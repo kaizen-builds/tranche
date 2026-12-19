@@ -1,9 +1,11 @@
+import type { ClearProver } from "@tranche/settler";
 import { commitment, randomSalt, sealOpening, toBytes32, addrField, type Opening } from "@tranche/core";
 
 /** Generates Groth16 proofs; implemented in Node by settler/src/prover.ts and in the browser by the app. */
 export interface Prover {
   proveBid(input: { opening: Opening; commitment: bigint; roundId: number; addrField: bigint; escrow: bigint; reserve: bigint; supply: bigint }): Promise<Uint8Array>;
-  proveClear?(input: unknown): Promise<{ proof: Uint8Array }>;
+  /** Clearing prover handed to the Settler (Zk mode). */
+  proveClear?: ClearProver;
 }
 
 export interface PreparedBid {

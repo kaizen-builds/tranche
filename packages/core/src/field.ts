@@ -19,9 +19,20 @@ export function fromBytes(b: Uint8Array): bigint {
 }
 
 export function toHex(b: Uint8Array): string {
-  return Buffer.from(b).toString("hex");
+  let s = "";
+  for (const x of b) s += x.toString(16).padStart(2, "0");
+  return s;
 }
 
 export function fromHex(h: string): Uint8Array {
-  return new Uint8Array(Buffer.from(h.replace(/^0x/, ""), "hex"));
+  const clean = h.replace(/^0x/, "");
+  if (clean.length % 2 || /[^0-9a-f]/i.test(clean)) throw new Error("invalid hex");
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(2 * i, 2 * i + 2), 16);
+  return out;
+}
+
+/** Cryptographically secure random bytes (WebCrypto: Node >= 19 and every browser). */
+export function randomBytes(n: number): Uint8Array {
+  return globalThis.crypto.getRandomValues(new Uint8Array(n));
 }
