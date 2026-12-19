@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { replayTxs, replayChecks, type RecordedRun } from "../src/lib/replay.ts";
+import { clearer, replayTxs, replayChecks, type RecordedRun } from "../src/lib/replay.ts";
 
 const run = JSON.parse(readFileSync(new URL("../../deployments/runs/testnet-zk-latest.json", import.meta.url), "utf8")) as RecordedRun;
 
@@ -38,4 +38,10 @@ test("replay shows the price as USDC, not raw units", () => {
   const good = Object.fromEntries(txs.map((t) => [t.hash, t.expect === "success"]));
   const c = replayChecks(run, good, { settled: true, clearingPrice: "9900000", alloc: run.alloc });
   assert.equal(c.find((x) => /clearing price/.test(x.label))!.detail, "0.99 USDC");
+});
+
+test("replay says 8 investor bids plus 1 test bid, never 9 bids", () => {
+  assert.equal(clearer("all 9 bids sealed and proven in 6.4 s (while the contracts deployed)"),
+    "8 investor bids sealed and proven in 6.4 s, plus 1 from an unapproved wallet to test the allowlist (while the contracts deployed)");
+  assert.equal(clearer("issuer approved 8 investors (allowlist)"), "issuer approved 8 investors (allowlist)");
 });

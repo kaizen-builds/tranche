@@ -76,5 +76,13 @@ function multipleWinnersWithPartial(alloc: string[]): boolean {
 
 /** Steps to play back, with the checks the run itself recorded. */
 export function replaySteps(run: RecordedRun): RecordedStep[] {
-  return run.steps.filter((s) => s.step);
+  return run.steps.filter((s) => s.step).map((s) => ({ ...s, step: clearer(s.step) }));
+}
+
+/**
+ * Older records counted the unapproved wallet's bid with the investors' ("all 9 bids"). Shown as
+ * 8 investor bids plus 1 test bid; the record itself (and its hash) is unchanged.
+ */
+export function clearer(step: string): string {
+  return step.replace(/^all 9 bids sealed and proven in ([\d.]+ s)/, "8 investor bids sealed and proven in $1, plus 1 from an unapproved wallet to test the allowlist");
 }
