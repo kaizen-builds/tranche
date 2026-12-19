@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { Chain, REPO_ROOT, type Net } from "@tranche/chain";
+import { Chain, REPO_ROOT, measureTx, type Net, type TxCost } from "@tranche/chain";
 import { clear } from "@tranche/clearing";
 import { keypairFromSeed, toHex, openSealed, commitment, type BoxKeypair } from "@tranche/core";
 import { Settler } from "@tranche/settler";
@@ -44,6 +44,8 @@ export function suggestEscrow(price: bigint, qty: bigint): bigint {
 
 export interface StoryStep {
   step: string;
+  /** Contract call this tx performed, for cost reports (create_round, submit_bid, finalize...). */
+  kind?: string;
   detail?: string;
   tx?: string;
   link?: string | null;
@@ -71,9 +73,11 @@ export interface StoryRecord {
   roundId: number;
   accounts: Record<string, string>;
   clearingPrice: string;
+  settlerProveMs?: number;
   alloc: string[];
   steps: StoryStep[];
   checks: { name: string; ok: boolean; detail?: string }[];
+  costs?: Record<string, TxCost[]>;
 }
 
 function wasm(path: string): Buffer {
@@ -174,10 +178,10 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     })
   ).signAndSend();
   const roundId = Number(created.result);
-  step({ step: `issuer opened round ${roundId}: 1,000 tTBILL, reserve 0.95 USDC, ${opts.mode} mode; supply escrowed`, tx: created.sendTransactionResponse.hash });
+  step({ step: `issuer opened round ${roundId}: 1,000 tTBILL, reserve 0.95 USDC, ${opts.mode} mode; supply escrowed`, tx: created.sendTransactionResponse.hash, kind: "create_round" });
 
   const elig = await (await (asIssuer as any).set_eligible({ round: roundId, addrs: bidders.map((b) => b.publicKey()), ok: true })).signAndSend();
-  step({ step: "issuer approved 8 investors (allowlist)", tx: elig.sendTransactionResponse.hash });
+  step({ step: "issuer approved 8 investors (allowlist)", tx: elig.sendTransactionResponse.hash, kind: "set_eligible" });
 
   // ---------------------------------------------------------------- bids
   const bidOf = (kp: Keypair, price: bigint, qty: bigint) =>
@@ -203,7 +207,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     const sent = await (await (c as any).submit_bid({ round: roundId, bidder: bidders[i].publicKey(), ...p.args })).signAndSend();
     placed.push({ ...p, slot: Number(sent.result), tx: sent.sendTransactionResponse.hash as string });
   }
-  placed.forEach((p, i) => step({ step: `investor ${STORY_BIDS[i].name} placed a sealed bid (slot ${p.slot}); escrow ${Number(p.escrow) / 1e7} USDC`, tx: p.tx }));
+  placed.forEach((p, i) => step({ step: `investor ${STORY_BIDS[i].name} placed a sealed bid (slot ${p.slot}); escrow ${Number(p.escrow) / 1e7} USDC`, tx: p.tx, kind: "submit_bid" }));
 
   // ---------------------------------------------------------------- close
   const waitS = closeAt - Math.floor(Date.now() / 1000) + 6;
@@ -215,14 +219,23 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   // ---------------------------------------------------------------- settle
   const settler = new Settler(chain, book.contractId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }));
   let fin;
+  let proveMs: number | undefined;
   if (opts.mode === "zk") {
-    fin = await settler.finalizeZk(roundId, startLedger, opts.prover!);
+    const proven = await settler.proveZk(roundId, startLedger);
+    proveMs = proven.proveMs;
+    // Tamper check on-chain: the real proof with one allocation unit moved from D to E.
+    const forged = [...proven.result.alloc];
+    forged[3] -= 1n;
+    forged[4] += 1n;
+    const code = await settler.simulateFinalize(roundId, proven.result.clearingPrice, forged, proven.proof);
+    check("tampered allocation with a valid proof is rejected on-chain", code === 6, `finalize simulation -> ${code === 6 ? "BadProof (#6)" : code}`);
+    fin = await settler.submitZk(roundId, proven.result, proven.proof);
   } else {
     fin = await settler.finalizeReveal(roundId, startLedger);
   }
-  step({ step: `settler finalized: clearing price ${Number(fin.result.clearing_price) / 1e7} USDC`, tx: fin.txs[fin.txs.length - 1] });
+  step({ step: `settler finalized: clearing price ${Number(fin.result.clearing_price) / 1e7} USDC`, tx: fin.txs[fin.txs.length - 1], kind: opts.mode === "zk" ? "finalize" : "finalize_reveal" });
   const settled = await settler.settle(roundId);
-  step({ step: `settled: issuer received ${Number(settled.proceeds) / 1e7} USDC`, tx: settled.tx });
+  step({ step: `settled: issuer received ${Number(settled.proceeds) / 1e7} USDC`, tx: settled.tx, kind: "settle" });
 
   // ---------------------------------------------------------------- checks
   const expected = clear({ supply: STORY_SUPPLY, reserve: STORY_RESERVE, bids: STORY_BIDS.map((b) => ({ price: b.price, qty: b.qty })) });
@@ -251,6 +264,13 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const recomputed = await commitment(opened, d.bidder, roundId);
   check("auditor opened bid D and it matches its on-chain commitment", recomputed === d.commitment, `price ${Number(opened.price) / 1e7}, qty ${opened.qty}`);
 
+  // On-chain cost of each contract call kind (from the submitted transactions).
+  const costs: StoryRecord["costs"] = {};
+  for (const s of steps) {
+    if (!s.kind || !s.tx) continue;
+    (costs[s.kind] ??= []).push(await measureTx(chain.server, opts.net.passphrase, s.tx));
+  }
+
   const rec: StoryRecord = {
     network: opts.net.name,
     mode: opts.mode,
@@ -261,9 +281,11 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     roundId,
     accounts: { issuer: issuer.publicKey(), settler: settlerAcct.publicKey(), intruder: intruder.publicKey(), ...Object.fromEntries(bidders.map((b, i) => [`investor_${STORY_BIDS[i].name}`, b.publicKey()])) },
     clearingPrice: String(res.clearing_price),
+    settlerProveMs: proveMs,
     alloc: res.alloc.map(String),
     steps,
     checks,
+    costs,
   };
   return rec;
 }

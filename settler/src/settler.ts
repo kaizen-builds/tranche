@@ -140,10 +140,10 @@ export class Settler {
   }
 
   /**
-   * Zk mode: prove the clearing result over every active bid and finalize.
+   * Zk mode, step 1: decrypt every active bid, run the clearing rule and prove it.
    * Every active bid needs a valid opening: the circuit binds all of them.
    */
-  async finalizeZk(roundId: number, startLedger: number, _prover?: unknown): Promise<{ txs: string[]; result: any; proveMs: number }> {
+  async proveZk(roundId: number, startLedger: number): Promise<{ result: ClearingResult; proof: Uint8Array; proveMs: number }> {
     const { prove, clearWitnessInput } = await import("./prover.ts");
     const { round, bids } = await this.collect(roundId, startLedger);
     const slots: (null | { bidder: string; commitment: bigint; opening: Opening })[] = Array(N_SLOTS).fill(null);
@@ -152,14 +152,38 @@ export class Settler {
       if (!b.opening) throw new Error(`slot ${b.slot} has no valid opening (${b.problem}); cannot prove clearing`);
       slots[b.slot] = { bidder: b.bidder, commitment: b.commitment, opening: b.opening };
     }
-    const res = this.computeClearing(round, bids);
-    const input = clearWitnessInput({ roundId, supply: round.supply, reserve: round.reserve, slots, clearingPrice: res.clearingPrice, alloc: res.alloc });
-    const proof = await prove("clear", input);
-    this.log(`clearing proof generated in ${proof.ms} ms`);
+    const result = this.computeClearing(round, bids);
+    const input = clearWitnessInput({ roundId, supply: round.supply, reserve: round.reserve, slots, clearingPrice: result.clearingPrice, alloc: result.alloc });
+    const p = await prove("clear", input);
+    this.log(`clearing proof generated in ${p.ms} ms`);
+    return { result, proof: p.proof, proveMs: p.ms };
+  }
+
+  /** Simulate `finalize` only. Resolves to the contract error code, or null if it would succeed. */
+  async simulateFinalize(roundId: number, clearingPrice: bigint, alloc: bigint[], proof: Uint8Array): Promise<number | null> {
     const book = await this.book();
-    const tx = await (book as any).finalize({ round: roundId, clearing_price: res.clearingPrice, alloc: res.alloc, proof: Buffer.from(proof.proof) });
+    try {
+      const tx = await (book as any).finalize({ round: roundId, clearing_price: clearingPrice, alloc, proof: Buffer.from(proof) });
+      void tx.simulationData; // throws if simulation failed
+      return null;
+    } catch (e) {
+      const m = /Error\(Contract, #(\d+)\)/.exec(String((e as Error).message));
+      if (m) return Number(m[1]);
+      throw e;
+    }
+  }
+
+  /** Zk mode, step 2: submit the proven result. */
+  async submitZk(roundId: number, result: ClearingResult, proof: Uint8Array): Promise<{ txs: string[]; result: any }> {
+    const book = await this.book();
+    const tx = await (book as any).finalize({ round: roundId, clearing_price: result.clearingPrice, alloc: result.alloc, proof: Buffer.from(proof) });
     const sent = await tx.signAndSend();
-    return { txs: [sent.sendTransactionResponse.hash], result: sent.result, proveMs: proof.ms };
+    return { txs: [sent.sendTransactionResponse.hash], result: sent.result };
+  }
+
+  async finalizeZk(roundId: number, startLedger: number): Promise<{ txs: string[]; result: any; proveMs: number }> {
+    const p = await this.proveZk(roundId, startLedger);
+    return { ...(await this.submitZk(roundId, p.result, p.proof)), proveMs: p.proveMs };
   }
 
   async settle(roundId: number): Promise<{ tx: string; proceeds: bigint }> {
