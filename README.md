@@ -1,5 +1,10 @@
 # Tranche
 
+[![CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml)
+[![testnet](https://img.shields.io/badge/Stellar%20testnet-live-1d4ed8)](https://tranche-pi.vercel.app)
+[![evidence](https://img.shields.io/badge/npm%20run%20verify-19%2F19%20checks-0f7b4f)](#check-it-yourself)
+[![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
+
 **Confidential book-building for tokenized real-world assets on Stellar.** An issuer sells one tranche of an
 asset to up to 8 approved investors. Bids are sealed. A zero-knowledge proof sets **one fair clearing price**
 and **splits the tranche across several winners**. Losing bids are never revealed. Payment and delivery
