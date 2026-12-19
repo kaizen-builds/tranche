@@ -47,7 +47,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   const code = /Error\(Contract, #(\d+)\)/.exec(msg)?.[1];
   const names: Record<string, string> = {
     "1": "NotEligible: this address is not on the round's allowlist",
-    "2": "RoundClosed: bidding has closed",
+    "2": "RoundClosed: bidding had already closed when this reached the chain. Nothing was charged",
     "3": "RoundOpen: the round has not closed yet",
     "4": "Full: all 8 slots are taken",
     "5": "DuplicateBid: this address already bid in this round",

@@ -208,18 +208,25 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
   const [d, setD] = useState<{ round: RoundView; result: ResultView | null } | null>(null);
   const [n, setN] = useState(0);
   const [, tick] = useState(0);
+  // What this page just did (1 = proven, 2 = settled), shown at once while RPC catches up.
+  const [done, setDone] = useState<{ status: 1 | 2; result?: ResultView } | null>(null);
   useEffect(() => {
     loadRound(sb.book, id).then(setD, () => {});
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, [sb.book, id, n]);
+  // Re-read every 3 s until the chain shows what we did (RPC can lag a ledger or two). No page reload.
+  useEffect(() => {
+    if (!done || (d && d.round.status >= done.status)) return;
+    const t = setInterval(() => setN((x) => x + 1), 3000);
+    return () => clearInterval(t);
+  }, [done, d]);
   if (!d) return <div className="card dim">Round {id}…</div>;
-  const { round, result } = d;
+  const round = { ...d.round, status: Math.max(d.round.status, done?.status ?? 0) };
+  const result = d.result ?? done?.result ?? null;
+  const catchingUp = !!done && d.round.status < done.status;
   const closed = Number(round.close_at) <= Date.now() / 1000;
-  const refresh = () => {
-    setN((x) => x + 1);
-    setTimeout(() => setN((x) => x + 1), 5000); // RPC can lag a ledger behind
-  };
+  const refresh = () => setN((x) => x + 1);
   const stage = round.status === 0 ? (closed ? 1 : 0) : round.status === 1 ? 2 : round.status === 2 ? 3 : 0;
   return (
     <div className="card roundcard">
@@ -245,6 +252,7 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
       <div className="actions">
         <a className="button ghost small" href={`#/round/${sb.book}/${id}`}>Public page</a>
         <a className="button ghost small" href={`#/auditor?book=${sb.book}&round=${id}`}>Audit</a>
+        {catchingUp && <span className="dim small" role="status">Done. Waiting for testnet RPC to show it…</span>}
         {round.status === 0 && closed && (
           <button
             className="primary small"
@@ -255,6 +263,7 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
                 say("settler: decrypting bids and proving the clearing in your browser…");
                 const r = await s.finalizeZk(id, startLedger);
                 say(`finalized at ${usdc(r.result.clearing_price)} USDC (proof ${r.proveMs} ms)`);
+                setDone({ status: 1, result: r.result as ResultView });
                 refresh();
               })
             }
@@ -271,6 +280,7 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
                 const s = await sandboxSettler(sb, (m) => say(`settler: ${m}`));
                 const r = await s.settle(id);
                 say(`settled: you received ${usdc(r.proceeds)} USDC; winners got their tTBILL, escrow change refunded`);
+                setDone({ status: 2 });
                 refresh();
               })
             }

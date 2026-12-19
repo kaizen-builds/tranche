@@ -516,6 +516,8 @@ details.limits[open] summary::before { content: "– "; }
 .roundstatus.open { background: var(--accent-soft); color: var(--accent-ink); }
 .roundstatus.open i { animation: blink 1.4s ease-in-out infinite; }
 .roundstatus.closed { background: var(--primary); color: var(--primary-ink); }
+.roundstatus.loading { background: var(--surface-2, #eef1f5); color: var(--ink, #1b2330); }
+.roundstatus.top { margin: 0 0 1rem; }
 @keyframes blink { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .roundstatus.open i { animation: none; } }
 

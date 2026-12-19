@@ -17,6 +17,9 @@ const MINE = "tranche.mybids.v1";
 interface MyBid { book: string; round: number; bidder: string; price: string; qty: string; escrow: string; tx: string }
 const myBids = (): MyBid[] => JSON.parse(localStorage.getItem(MINE) ?? "[]");
 
+const tooLate = (closeAt: number) =>
+  `Too late: bidding closed at ${new Date(closeAt * 1000).toLocaleTimeString()} before your bid reached the chain. Nothing was sent or charged, and no escrow left your account.`;
+
 export function Invest(props: { book?: string; round?: string } = {}) {
   const { sb, notice } = useDesk();
   const [signer, setSigner] = useState<Signer | null>(null);
@@ -51,11 +54,15 @@ export function Invest(props: { book?: string; round?: string } = {}) {
     return () => { live = false; };
   }, []);
 
+  // A different book or round: clear the round. A different investor: clear only their checks,
+  // so the round's status and countdown stay on screen while switching identity.
   useEffect(() => {
     setState(null);
+    setLoadError(null);
+  }, [book, roundId]);
+  useEffect(() => {
     setEligible(null);
     setBalance(undefined);
-    setLoadError(null);
   }, [book, roundId, signer]);
 
   useEffect(() => {
@@ -131,6 +138,9 @@ export function Invest(props: { book?: string; round?: string } = {}) {
         knowledge, and encrypts it to the settler and auditor. Your escrow is rounded, so it doesn't give your bid away.
       </PageHead>
       {notice && <p className="restored" role="status">{notice}</p>}
+      <p className={`roundstatus top ${status ? (status.open ? "open" : "closed") : "loading"}`} role="status" aria-live="polite">
+        <i />{status ? `Round ${roundId}: ${status.label}` : loadError ? `Round ${roundId}: can't read it` : `Round ${roundId}: reading the round from testnet…`}
+      </p>
 
       <div className="grid2">
         <div className="card">
@@ -179,11 +189,6 @@ export function Invest(props: { book?: string; round?: string } = {}) {
             <label>Round<input value={roundId} onChange={(e) => setRoundId(e.target.value.trim())} /></label>
           </div>
           <ErrorNote error={loadError} />
-          {status && (
-            <p className={`roundstatus ${status.open ? "open" : "closed"}`} role="status" aria-live="polite">
-              <i />{status.label}
-            </p>
-          )}
           {state && (
             <p className="dim">
               {String(state.round.supply)} units · reserve {usdc(state.round.reserve)} USDC · {state.round.slots_used}/8 slots used ·{" "}
@@ -214,8 +219,18 @@ export function Invest(props: { book?: string; round?: string } = {}) {
                   reserve: state.round.reserve, supply: state.round.supply,
                   settlerPub: cfg.settler_pubkey, auditorPub: cfg.auditor_pubkey, prover: browserProver,
                 });
+                // Proving takes a few seconds. If bidding closed meanwhile, say so plainly: never send a bid
+                // the contract will refuse, and never let it vanish without a word.
+                const closeAt = Number(state.round.close_at);
+                if (Date.now() / 1000 >= closeAt) throw new Error(tooLate(closeAt));
                 const c: any = await chain.clientFor(book, signer.publicKey, signer.signTransaction);
-                const sent = await (await c.submit_bid({ round: Number(roundId), bidder: signer.publicKey, ...prep.args })).signAndSend();
+                let sent: any;
+                try {
+                  sent = await (await c.submit_bid({ round: Number(roundId), bidder: signer.publicKey, ...prep.args })).signAndSend();
+                } catch (e) {
+                  if (/Error\(Contract, #2\)/.test(String((e as Error)?.message ?? e))) throw new Error(tooLate(closeAt));
+                  throw e;
+                }
                 const rec = { book, round: Number(roundId), bidder: signer.publicKey, price: String(p), qty: String(q), escrow: String(escrow), tx: sent.sendTransactionResponse.hash };
                 const all = [...myBids(), rec];
                 localStorage.setItem(MINE, JSON.stringify(all));
