@@ -2,11 +2,28 @@
   "name": "tranche",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["packages/*", "settler", "circuits"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "settler",
+    "circuits"
+  ],
   "scripts": {
-    "test": "npm run test:js && npm run test:rust",
-    "test:js": "node --test 'packages/*/test/*.test.ts' 'settler/test/*.test.ts'",
-    "test:rust": "cargo test --workspace"
+    "demo": "node scripts/demo.ts",
+    "e2e": "node scripts/e2e.ts --mode zk",
+    "e2e:reveal": "node scripts/e2e.ts --mode reveal",
+    "deploy": "npm run build:contracts && node scripts/deploy.ts",
+    "settle": "node settler/src/cli.ts",
+    "verify": "node evidence/verify.mjs",
+    "test": "npm run test:js && npm run test:rust && npm run test:circuits",
+    "test:js": "node --test packages/clearing/test/*.test.ts packages/core/test/*.test.ts",
+    "test:rust": "cargo test --workspace && cd contracts/mock_rwa && cargo test",
+    "test:circuits": "node --test circuits/test/*.test.ts",
+    "test:tamper": "node scripts/tamper.ts",
+    "build:contracts": "stellar contract build && cd contracts/mock_rwa && stellar contract build",
+    "build:circuits": "circuits/setup.sh && node scripts/gen-verifier.mjs && node scripts/gen-proof-fixtures.ts",
+    "vectors": "node scripts/gen-crypto-vectors.ts && node scripts/gen-random-vectors.ts"
   }
 }

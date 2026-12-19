@@ -21,6 +21,9 @@ const sym = (s: string) => xdr.ScVal.scvSymbol(s).toXDR("base64");
 export async function readSealedBids(server: rpc.Server, bookId: string, round: number, startLedger: number): Promise<SealedBid[]> {
   const out: SealedBid[] = [];
   let cursor: string | undefined;
+  // RPC only serves events inside its retention window (~7 days on testnet).
+  const health: any = await server.getHealth();
+  if (health.oldestLedger && startLedger < health.oldestLedger) startLedger = health.oldestLedger;
   const topic = [sym("bid_sealed"), nativeToScVal(round, { type: "u32" }).toXDR("base64")];
   for (;;) {
     const page: rpc.Api.GetEventsResponse = await server.getEvents(
