@@ -19,7 +19,7 @@ honest view of what we haven't proven yet.
 | | |
 |---|---|
 | Live app (Stellar testnet) | **https://tranche-pi.vercel.app** |
-| One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): about 2½ minutes in your browser (148 s measured), 10 checks |
+| One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): 2½ to 3½ minutes in your browser (148 s and 200 s on two measured runs), 10 checks |
 | Latest round on testnet | [Round 5, public view](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) |
 | Check it from a terminal | `npm install && npm run verify` (read-only, 19 checks against testnet) |
 | Code | [contracts](contracts/) · [circuits](circuits/) · [settler](settler/) · [app](app/) · [threat model](docs/threat-model.md) · [design log](docs/decisions.md) |
@@ -151,7 +151,7 @@ ciphertexts). `finalize` verifies one with 28.
 Proving (Node, snarkjs): bid proof about 0.9 s, all 9 bids in parallel 6.4 s, clearing proof about
 0.6 s. Circuits: `bid_validity` has 8,433 constraints (compiled with `--O2`) and `clear` has 9,264.
 Whole story: 118 s on the canonical book, 131 s with every contract deployed fresh (`--fresh`).
-In the browser (headless Chromium, Dec 19): the whole judge run took 148 s with 10 of 10 checks, all 9 bid proofs made in the tab.
+In the browser: the whole judge run took 148 s in our headless Chromium run and 200 s in an independent tester's run, both 10 of 10 checks, with all 9 bid proofs made in the tab. Most of the spread is testnet latency (about 20 transactions, one after another where they must be) and proving speed on the machine.
 
 ## How to run
 

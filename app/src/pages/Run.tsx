@@ -6,6 +6,7 @@ import { Tx, ErrorNote, PageHead } from "../ui.tsx";
 import { usdc } from "../lib/format.ts";
 import { Arrow, Check, Clock, Cross, Eye, Lock, Shield } from "../icons.tsx";
 
+const BIDDING_SECS = 80;
 const NAMES = ["A", "B", "C", "D", "E", "F", "G", "H"];
 type Step = StoryStep & { at: number };
 
@@ -55,7 +56,7 @@ export function Run() {
         mode: "zk",
         prover: browserProver,
         code: { hashes: DEPLOYMENT.wasmHashes as any },
-        biddingSecs: 80,
+        biddingSecs: BIDDING_SECS,
         onStep: (s) => setSteps((prev) => [...prev, { ...s, at: Date.now() }]),
       });
       setRec(r);
@@ -77,16 +78,19 @@ export function Run() {
   const finalized = steps.find((s) => s.result)?.result ?? (rec ? { clearingPrice: rec.clearingPrice, alloc: rec.alloc } : null);
   const raised = finalized ? BigInt(finalized.clearingPrice) * finalized.alloc.reduce((a, x) => a + BigInt(x), 0n) : null;
   const settledNow = steps.some((s) => s.kind === "settle");
-  // Rough time left, from measured runs: setup ~45 s, bidding window 80 s, finalize + settle + checks ~25 s.
+  // Time left, from the round's own clock once it exists: the round closes BIDDING_SECS after it
+  // opens, and finalize + settle + checks take about 30 s after that. Before the round opens, the
+  // setup (accounts, contracts, proofs) usually takes 40 to 90 s depending on the network.
+  const opened = steps.find((s) => s.kind === "create_round");
   const left =
     state !== "running" ? null
-      : closeLeft !== null && closeLeft > 0 ? closeLeft + 25
-        : finalized ? 10
-          : Math.max(15, 150 - elapsed);
+      : finalized ? 10
+        : opened ? Math.max(5, Math.round((opened.at + (BIDDING_SECS + 6) * 1000 - now) / 1000) + 30)
+          : Math.max(40, 90 - elapsed) + BIDDING_SECS + 30;
 
   return (
     <>
-      <PageHead n="Judge mode" label="About 2½ minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
+      <PageHead n="Judge mode" label="2½ to 3½ minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
         made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
         proof sets one fair price and everything settles on-chain, with 10 checks you can click through.
@@ -107,7 +111,7 @@ export function Run() {
             <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
             <p className="fine">
               Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
-              tab open for about 2½ minutes.
+              tab open for 2½ to 3½ minutes (measured: 148 s and 200 s on two runs; it depends on testnet and your machine).
             </p>
           </div>
         </section>
