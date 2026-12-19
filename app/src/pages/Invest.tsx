@@ -123,6 +123,16 @@ export function Invest(props: { book?: string; round?: string } = {}) {
     return () => { live = false; };
   }, [book, roundId, signer, n]);
 
+  // While bidding is open, re-read the round every 10 s so slots used and the bid count stay current.
+  useEffect(() => {
+    if (!state || state.result || Number(state.round.status) !== 0) return;
+    let live = true;
+    const t = setInterval(() => {
+      loadRound(book, Number(roundId)).then((s) => live && setState(s), () => {});
+    }, 10_000);
+    return () => { live = false; clearInterval(t); };
+  }, [book, roundId, !!state, state?.round.status]);
+
   async function act(label: string, f: () => Promise<void>) {
     setBusy(label);
     setError(null);

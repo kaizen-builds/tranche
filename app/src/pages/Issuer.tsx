@@ -215,6 +215,12 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
     const t = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, [sb.book, id, n]);
+  // While bidding is open, re-read every 10 s so the sealed-bid count follows bids placed elsewhere.
+  useEffect(() => {
+    if (!d || d.round.status !== 0) return;
+    const t = setInterval(() => setN((x) => x + 1), 10_000);
+    return () => clearInterval(t);
+  }, [d?.round.status]);
   // Re-read every 3 s until the chain shows what we did (RPC can lag a ledger or two). No page reload.
   useEffect(() => {
     if (!done || (d && d.round.status >= done.status)) return;
