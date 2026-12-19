@@ -15,11 +15,11 @@ const MINE = "tranche.mybids.v1";
 interface MyBid { book: string; round: number; bidder: string; price: string; qty: string; escrow: string; tx: string }
 const myBids = (): MyBid[] => JSON.parse(localStorage.getItem(MINE) ?? "[]");
 
-export function Invest() {
+export function Invest(props: { book?: string; round?: string } = {}) {
   const sb = loadSandbox();
   const [signer, setSigner] = useState<Signer | null>(null);
-  const [book, setBook] = useState(sb?.book ?? DEPLOYMENT.contracts.tranche_book);
-  const [roundId, setRoundId] = useState(String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
+  const [book, setBook] = useState(props.book ?? sb?.book ?? DEPLOYMENT.contracts.tranche_book);
+  const [roundId, setRoundId] = useState(props.round ?? String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
   const [state, setState] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
   const [eligible, setEligible] = useState<boolean | null>(null);
   /** undefined: loading; null: no USDC trustline. */
@@ -30,12 +30,14 @@ export function Invest() {
   const [error, setError] = useState<unknown>(null);
   const [placed, setPlaced] = useState<MyBid[]>(myBids);
   const [n, setN] = useState(0);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
   useEffect(() => {
     setState(null);
     setEligible(null);
     setBalance(undefined);
+    setLoadError(null);
   }, [book, roundId, signer]);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function Invest() {
         const r: any = await chain.reader(cfg.usdc, cfg.admin);
         setBalance(await r.balance({ id: signer.publicKey }).then((x: any) => BigInt(x.result)).catch(() => null));
       }
-    })().catch((e) => live && setError(e));
+    })().catch((e) => live && setLoadError(e));
     return () => { live = false; };
   }, [book, roundId, signer, n]);
 
@@ -71,7 +73,9 @@ export function Invest() {
   // Why the button is disabled, in plain words. null means it can be pressed.
   const blocked: string | null = !signer
     ? "Choose who is bidding first (step 01)."
-    : !state
+    : loadError
+      ? `Can't use this round: ${String((loadError as Error)?.message ?? loadError)}`
+      : !state
       ? "Reading the round from testnet…"
       : alreadyBid
         ? "You already have a sealed bid in this round. Each investor gets one bid; the contract refuses a second one (DuplicateBid)."
@@ -81,8 +85,12 @@ export function Invest() {
             ? "This address is not approved for this round. Ask the issuer to add it."
             : balance === null
               ? "This address has no demo USDC yet. Get some first."
-              : escrow === null
-                ? "Enter a price and a whole-number quantity."
+              : escrow === null || p === null || p <= 0n
+                ? "Enter a price above 0 and a whole-number quantity of at least 1."
+                : p < state.round.reserve
+                  ? `The price must be at least the reserve, ${usdc(state.round.reserve)} USDC.`
+                  : q !== null && q > state.round.supply
+                    ? `The quantity can't exceed the ${String(state.round.supply)} units on offer.`
                 : typeof balance === "bigint" && balance < escrow
                   ? `Not enough USDC: the escrow is ${usdc(escrow, 0)} and you hold ${usdc(balance)}.`
                   : null;
@@ -140,6 +148,7 @@ export function Invest() {
             <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value.trim())} placeholder="C…" /></label>
             <label>Round<input value={roundId} onChange={(e) => setRoundId(e.target.value.trim())} /></label>
           </div>
+          <ErrorNote error={loadError} />
           {state && (
             <p className="dim">
               {String(state.round.supply)} units · reserve {usdc(state.round.reserve)} USDC · {state.round.slots_used}/8 slots used ·{" "}
@@ -186,16 +195,26 @@ export function Invest() {
         {blocked && !busy && <p className="blocked">{blocked}</p>}
         <p className="fine"><Shield size={13} /> Escrow is your price × quantity rounded up to the next 50 USDC. At settlement you pay the clearing price only, and the rest comes back.</p>
         <ErrorNote error={error} />
-        {mine.map((b) => (
+        {mine.map((b) => {
+          const slot = state?.bids.findIndex((x) => x?.bidder === b.bidder) ?? -1;
+          const fill = slot >= 0 ? state?.result?.alloc[slot] : undefined;
+          const status = !state
+            ? "checking the chain…"
+            : state.result
+              ? fill && fill > 0n ? `filled ${String(fill)} at ${usdc(state.result.clearing_price)} USDC` : "not filled; your escrow comes back at settlement"
+              : closed ? "bidding closed; waiting for the settler's clearing proof" : `sealed; bidding open for ${timeLeft(Number(state.round.close_at))}`;
+          return (
           <div key={b.tx} className="receipt">
             <i><Check size={18} /></i>
             <div>
-              <b>Sealed bid placed: {usdc(BigInt(b.price))} × {b.qty}</b>
-              <span className="dim">Only you, the settler and the auditor can read this. On-chain it is a commitment and an escrow of {usdc(BigInt(b.escrow), 0)} USDC.</span>
+              <b>Your bid in round {b.round}: {usdc(BigInt(b.price))} × {b.qty}</b>
+              <span className="dim">Now: {status}.</span>
+              <span className="dim">Saved in this browser only. On-chain it is a commitment and an escrow of {usdc(BigInt(b.escrow), 0)} USDC; only you, the settler and the auditor can read the price.</span>
             </div>
             <Tx hash={b.tx} />
           </div>
-        ))}
+          );
+        })}
       </section>
     </>
   );
