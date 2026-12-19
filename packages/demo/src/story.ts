@@ -54,7 +54,7 @@ export interface StoryStep {
 export interface StoryOptions {
   net: Net;
   mode: "zk" | "reveal";
-  /** Seconds between round creation and close. Must cover funding of nobody (done before) + 9 bids. */
+  /** Seconds between round creation and close. Must cover the 8 investor bid transactions. */
   biddingSecs?: number;
   /** Required in zk mode: generates bid and clearing proofs. */
   prover?: Prover;
@@ -142,7 +142,8 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
 
   // ---------------------------------------------------------------- seal bids (off-chain, in the background)
   // A sealed bid needs only the bidder's address, the round id and the book's two public keys, so all
-  // 9 bids (8 investors + the intruder) are encrypted and proven while the contracts deploy.
+  // the 8 investor bids, plus one from an unapproved wallet (to show it is refused), are encrypted
+  // and proven while the contracts deploy.
   let roundId = 1; // a fresh book's first round
   if (u) roundId = Number((await ((await chain.reader(u.deployment.contracts.tranche_book, issuer.publicKey())) as any).next_round()).result);
   const bidOf = (kp: Keypair, price: bigint, qty: bigint, rid: number) =>
@@ -225,9 +226,9 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
 
   // ---------------------------------------------------------------- round
   // Open the round only once the bids are sealed, so the bidding window just has to cover the
-  // 9 transactions below (about 5 s each on testnet), not the proving.
+  // allowlist and the 8 bid transactions below (about 5 s each on testnet), not the proving.
   const sealed = await sealing;
-  step({ step: `all 9 bids sealed and proven in ${(sealed.ms / 1000).toFixed(1)} s (while the contracts deployed)` });
+  step({ step: `8 investor bids sealed and proven in ${(sealed.ms / 1000).toFixed(1)} s, plus 1 from an unapproved wallet to test the allowlist (while the contracts deployed)` });
   const asIssuer = await chain.client(bookId, issuer);
   const startLedger = (await chain.server.getLatestLedger()).sequence;
   const now = Math.floor(Date.now() / 1000);

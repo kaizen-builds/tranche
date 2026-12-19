@@ -135,10 +135,10 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 
 ## 2026-12-19: Faster, stricter demo run
 
-- The story now seals and proves all 9 bids **while the contracts deploy** (a bid needs only the
+- The story now seals and proves the 8 investor bids, plus the unapproved wallet's, **while the contracts deploy** (a bid needs only the
   bidder, the round id and the two public keys), deploys the verifiers from the settler account in
   parallel with the issuer's deploys, and opens the round only once the bids are ready. The bidding
-  window is 75 s in Node and 80 s in the browser (9 transactions of about 5 s each, plus margin).
+  window is 75 s in Node and 80 s in the browser (the allowlist and 8 bid transactions of about 5 s each, plus margin).
   Canonical run: 164 s → 118 s.
 - Two new refusal checks (`DuplicateBid` before close, `RoundClosed` after close), both by
   simulation.

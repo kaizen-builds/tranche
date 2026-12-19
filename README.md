@@ -30,7 +30,7 @@ honest view of what we haven't proven yet.
 
 | Where | What you see |
 |---|---|
-| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 9 bids sealed with Groth16 proofs made in the page, one unapproved wallet refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
 | [Public round](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
 | Auditor | The judge run's result card opens it with that run's throwaway key (handed over inside your tab, never in a link). It decrypts every bid and matches each to its on-chain commitment. |
 | [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
@@ -148,10 +148,10 @@ Latest ZK story round (round 5, 118 s end to end, 10 of 10 checks):
 `submit_bid` verifies a Groth16 proof with 20 public inputs (the bid, both keys and both
 ciphertexts). `finalize` verifies one with 28.
 
-Proving (Node, snarkjs): bid proof about 0.9 s, all 9 bids in parallel 6.4 s, clearing proof about
+Proving (Node, snarkjs): bid proof about 0.9 s, all bids in parallel (8 investors plus the unapproved wallet's) 6.4 s, clearing proof about
 0.6 s. Circuits: `bid_validity` has 8,433 constraints (compiled with `--O2`) and `clear` has 9,264.
 Whole story: 118 s on the canonical book, 131 s with every contract deployed fresh (`--fresh`).
-In the browser: the whole judge run took 148 s in our headless Chromium run and 200 s in an independent tester's run, both 10 of 10 checks, with all 9 bid proofs made in the tab. Most of the spread is testnet latency (about 20 transactions, one after another where they must be) and proving speed on the machine.
+In the browser: the whole judge run took 148 s in our headless Chromium run and 200 s in an independent tester's run, both 10 of 10 checks, with every bid proof made in the tab. Most of the spread is testnet latency (about 20 transactions, one after another where they must be) and proving speed on the machine.
 
 ## How to run
 
