@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { chain } from "../lib/env.ts";
+import { chain } from "../lib/rpc.ts";
 import { addDemoInvestors, loadSandbox, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
 import { loadRound, STATUS, type ResultView, type RoundView } from "../lib/book.ts";
 import { parseUsd, timeLeft, usdc } from "../lib/format.ts";
@@ -154,7 +154,7 @@ function Investors({ sb, setSb, busy, act, say }: { sb: Sandbox; setSb: (s: Sand
       <p className="fine">Only approved addresses can bid. Approvals apply to your latest round{round ? ` (round ${round.id})` : ""}.</p>
       <div className="form">
         <label>
-          Approve an address (e.g. your Varial wallet)
+          Approve an address (for example your Varial wallet, formerly Freighter)
           <input className="mono" value={addr} onChange={(e) => setAddr(e.target.value.trim())} placeholder="G…" />
         </label>
         <button disabled={busy || !round || !StrKey.isValidEd25519PublicKey(addr)} onClick={() => act(async () => { await approve([addr]); setAddr(""); })}>

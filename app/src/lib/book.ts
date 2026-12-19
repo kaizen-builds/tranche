@@ -1,5 +1,6 @@
 // Read-only views of a tranche_book round, straight from Soroban RPC.
-import { chain, DEPLOYMENT } from "./env.ts";
+import { DEPLOYMENT } from "./env.ts";
+import { chain } from "./rpc.ts";
 
 export const STATUS = ["Open", "Finalized", "Settled", "Cancelled"] as const;
 export const MODE = ["ZK", "Reveal"] as const;

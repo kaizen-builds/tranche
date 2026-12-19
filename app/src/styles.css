@@ -436,3 +436,48 @@ details.limits[open] summary::before { content: "– "; }
 .receipt > div { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; }
 .fine svg { vertical-align: -2px; }
 .plan.four li > span { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-soft); margin-bottom: 0.6rem; }
+
+/* lazy page fallback */
+.page-loading { min-height: 50vh; display: flex; align-items: center; justify-content: center; gap: 0.6rem; color: var(--muted, #5b6b7b); font-size: 0.9rem; }
+.page-loading span { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pl 1s ease-in-out infinite; }
+@keyframes pl { 50% { opacity: 0.25; transform: scale(0.7); } }
+
+/* 404 */
+.notfound { min-height: 55vh; display: flex; flex-direction: column; justify-content: center; max-width: 36rem; }
+.notfound h1 { margin: 0.6rem 0 0.4rem; }
+.notfound .cta { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* market page */
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin: 1.2rem 0; }
+.grid3 .card { margin: 0; }
+.grid3 .card h3 { font-size: 1.05rem; margin: 0.2rem 0 0.5rem; }
+.grid3 .card p { margin: 0; color: var(--dim); font-size: 0.93rem; }
+.pains p { margin: 0; padding: 1rem 1.15rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.95rem; }
+.numbers .number b { display: block; font-size: 2rem; letter-spacing: -0.02em; color: var(--primary); }
+.numbers .number a { display: inline-block; margin-top: 0.8rem; font-size: 0.82rem; }
+.compare .us { font-weight: 600; color: var(--ink); background: var(--accent-soft); }
+.compare tbody th { text-transform: none; font-family: inherit; font-size: 0.88rem; color: var(--ink); letter-spacing: 0; }
+.tag { font-style: normal; font-size: 0.66rem; border: 1px dashed var(--dim); border-radius: 99px; padding: 0.05rem 0.5rem; color: var(--dim); }
+.placeholder { border-style: dashed; background: transparent; }
+.tablewrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); }
+.tablewrap > table { min-width: 40rem; }
+@media (max-width: 860px) { .grid3 { grid-template-columns: 1fr; } }
+.blocked { margin: 0.4rem 0 0; font-size: 0.88rem; color: var(--ink); background: #fff7e6; border: 1px solid #f3dca8; border-radius: 10px; padding: 0.5rem 0.75rem; }
+
+/* mobile fixes: every nav link visible, nothing wider than the screen */
+@media (max-width: 760px) {
+  .top nav { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; overflow: visible; mask: none; gap: 0.35rem 0.8rem; padding-bottom: 0.5rem; }
+  .top nav a { font-size: 0.9rem; }
+  .plan.four { grid-template-columns: 1fr 1fr; }
+  .plan li, .card, .slot, .btile, .stat, .receipt > div { min-width: 0; }
+  .log li > span, .meta span, .receipt, .kv dd { overflow-wrap: anywhere; word-break: break-word; }
+  .receipt { flex-wrap: wrap; }
+  .form.inline { grid-template-columns: 1fr; }
+}
+@media (max-width: 400px) { .plan.four, .plan { grid-template-columns: 1fr; } }
+.mono, code { overflow-wrap: anywhere; }
+.whofor { display: flex; gap: 2rem; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: clamp(1.2rem, 3vw, 2rem); margin: 3rem 0 1rem; }
+.whofor h3 { font-size: 1.3rem; margin: 0.5rem 0; max-width: 44rem; letter-spacing: -0.01em; }
+.whofor p.dim { margin: 0; font-size: 0.9rem; }
+.whofor .button { white-space: nowrap; }
+@media (max-width: 760px) { .whofor { flex-direction: column; align-items: flex-start; } }

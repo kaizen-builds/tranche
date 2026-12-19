@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { runStory, type StoryRecord, type StoryStep } from "@tranche/demo";
-import { DEPLOYMENT, NET } from "../lib/env.ts";
+import { DEPLOYMENT, NET, auditorKeySlot } from "../lib/env.ts";
 import { browserProver } from "../lib/prover.ts";
 import { Tx, ErrorNote, PageHead } from "../ui.tsx";
 import { usdc } from "../lib/format.ts";
@@ -13,11 +13,11 @@ const STAGES: { label: string; hint: string; done: (s: Step[], rec: StoryRecord 
   { label: "Accounts", hint: "Fresh testnet accounts from friendbot", done: (s) => s.some((x) => /^created/.test(x.step)) },
   { label: "Contracts", hint: "tTBILL, two verifiers, the book", done: (s) => s.some((x) => /deployed tranche_book/.test(x.step)) },
   { label: "Round opens", hint: "1,000 tTBILL escrowed, 8 approved", done: (s) => s.some((x) => x.kind === "set_eligible") },
-  { label: "Sealed bids", hint: "8 Groth16 proofs, made in this tab", done: (s) => s.filter((x) => x.kind === "submit_bid").length === 8 },
-  { label: "Bidding closes", hint: "100-second window", done: (s) => s.some((x) => /^settler:/.test(x.step)) },
-  { label: "Clearing proof", hint: "One price, verified on-chain", done: (s) => s.some((x) => x.kind === "finalize") },
+  { label: "Sealed bids", hint: "Proven in this tab while contracts deploy", done: (s) => s.filter((x) => x.kind === "submit_bid").length === 8 },
+  { label: "Bidding closes", hint: "80-second window", done: (s) => s.some((x) => /^settler:/.test(x.step)) },
+  { label: "Clearing proof", hint: "A cheat fails on-chain, then the real proof", done: (s) => s.some((x) => x.kind === "finalize") },
   { label: "Settlement", hint: "Tokens and USDC move", done: (s) => s.some((x) => x.kind === "settle") },
-  { label: "Checks", hint: "Independent checks on the result", done: (_s, r) => !!r },
+  { label: "Checks", hint: "10 checks, each linked", done: (_s, r) => !!r },
 ];
 
 export function Run() {
@@ -55,7 +55,7 @@ export function Run() {
         mode: "zk",
         prover: browserProver,
         code: { hashes: DEPLOYMENT.wasmHashes as any },
-        biddingSecs: 100,
+        biddingSecs: 80,
         onStep: (s) => setSteps((prev) => [...prev, { ...s, at: Date.now() }]),
       });
       setRec(r);
@@ -73,13 +73,23 @@ export function Run() {
   const activeIdx = state === "running" ? STAGES.findIndex((g) => !g.done(steps, rec)) : -1;
   const wait = steps.find((s) => /^waiting \d+s/.test(s.step));
   const closeLeft = wait ? Math.max(0, Math.ceil((wait.at + Number(/(\d+)s/.exec(wait.step)![1]) * 1000 - now) / 1000)) : null;
-  const raised = rec ? BigInt(rec.clearingPrice) * rec.alloc.reduce((a, x) => a + BigInt(x), 0n) : null;
+  // Fills and price appear as soon as finalize lands, not only when the whole run ends.
+  const finalized = steps.find((s) => s.result)?.result ?? (rec ? { clearingPrice: rec.clearingPrice, alloc: rec.alloc } : null);
+  const raised = finalized ? BigInt(finalized.clearingPrice) * finalized.alloc.reduce((a, x) => a + BigInt(x), 0n) : null;
+  const settledNow = steps.some((s) => s.kind === "settle");
+  // Rough time left, from measured runs: setup ~45 s, bidding window 80 s, finalize + settle + checks ~25 s.
+  const left =
+    state !== "running" ? null
+      : closeLeft !== null && closeLeft > 0 ? closeLeft + 25
+        : finalized ? 10
+          : Math.max(15, 150 - elapsed);
 
   return (
     <>
-      <PageHead n="Judge mode" label="Two minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
+      <PageHead n="Judge mode" label="About 2½ minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
-        made right here, one outsider is refused, a proof sets one fair price, and everything settles on-chain.
+        made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
+        proof sets one fair price and everything settles on-chain, with 10 checks you can click through.
       </PageHead>
 
       {state === "idle" && (
@@ -97,7 +107,7 @@ export function Run() {
             <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
             <p className="fine">
               Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
-              tab open for about 2–3 minutes.
+              tab open for about 2½ minutes.
             </p>
           </div>
         </section>
@@ -110,6 +120,7 @@ export function Run() {
               <span className={`pulse ${state}`} />
               <b>{state === "running" ? STAGES[Math.max(0, activeIdx)].label + "…" : state === "done" ? "Round settled" : "Stopped"}</b>
               <span className="mono dim"><Clock size={15} /> {elapsed}s</span>
+              {left !== null && <span className="mono dim">about {left}s left</span>}
               {closeLeft !== null && closeLeft > 0 && state === "running" && (
                 <span className="countdown mono">bidding closes in {closeLeft}s</span>
               )}
@@ -135,7 +146,7 @@ export function Run() {
               <div className="slots">
                 {NAMES.map((n, i) => {
                   const s = sealed[i];
-                  const alloc = rec?.alloc[i];
+                  const alloc = finalized?.alloc[i];
                   const won = alloc !== undefined && alloc !== "0";
                   return (
                     <div key={n} className={`slot ${s ? "taken" : ""} ${won ? "won" : ""}`}>
@@ -159,10 +170,10 @@ export function Run() {
                   );
                 })}
               </div>
-              <div className={`pricecard ${rec ? "set" : ""}`}>
+              <div className={`pricecard ${finalized ? "set" : ""}`}>
                 <span>Clearing price</span>
-                <b>{rec ? `${usdc(rec.clearingPrice)} USDC` : "—"}</b>
-                <small>{rec ? `issuer received ${usdc(raised!)} USDC` : "appears once the proof is verified on-chain"}</small>
+                <b>{finalized ? `${usdc(finalized.clearingPrice)} USDC` : "—"}</b>
+                <small>{!finalized ? "appears once the proof is verified on-chain" : settledNow ? `issuer received ${usdc(raised!)} USDC` : `proof verified; ${usdc(raised!)} USDC to settle`}</small>
               </div>
             </div>
             <div>
@@ -209,13 +220,13 @@ export function Run() {
           <div className="cta">
             <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open the public round <Arrow size={16} /></a>
             {rec.auditorSeedHex && (
-              <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}&key=${rec.auditorSeedHex}`}>
+              <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}`} onClick={() => sessionStorage.setItem(auditorKeySlot(book!), rec.auditorSeedHex!)}>
                 Open every bid as the auditor
               </a>
             )}
             <button className="ghost" onClick={start}>Run it again</button>
           </div>
-          <p className="fine">The auditor link carries this run's throwaway auditor key so you can try it. In production only the auditor holds it.</p>
+          <p className="fine">The auditor button hands this run's throwaway key to the auditor page inside this tab only. It is never put in a link. In production only the auditor holds the key.</p>
         </section>
       )}
     </>

@@ -10,7 +10,8 @@
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { keypairFromSeed, fromHex, randomBytes, toHex } from "@tranche/core";
 import { Settler } from "@tranche/settler";
-import { chain, DEPLOYMENT, NET } from "./env.ts";
+import { DEPLOYMENT, NET } from "./env.ts";
+import { chain } from "./rpc.ts";
 import { proveClear } from "./prover.ts";
 import type { Signer } from "./wallet.ts";
 

@@ -43,28 +43,10 @@ export function useReveal(dep: unknown) {
 }
 
 /** A number that counts up from 0 the first time it is visible. */
-export function CountUp({ to, decimals = 0, ms = 1100 }: { to: number; decimals?: number; ms?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [v, setV] = useState(reduced() ? to : 0);
-  useEffect(() => {
-    if (reduced() || !ref.current) return;
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (t: number) => {
-        const k = Math.min(1, (t - t0) / ms);
-        setV(to * (1 - Math.pow(1 - k, 3)));
-        if (k < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    });
-    io.observe(ref.current);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [to, ms]);
-  return <span ref={ref}>{v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</span>;
+/**
+ * A number that is always its real value. (It used to count up from 0 on scroll, which showed
+ * false zeros until it ran; the surrounding card still fades in with [data-reveal].)
+ */
+export function CountUp({ to, decimals = 0 }: { to: number; decimals?: number; ms?: number }) {
+  return <span>{to.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</span>;
 }

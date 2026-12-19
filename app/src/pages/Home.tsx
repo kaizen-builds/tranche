@@ -46,7 +46,7 @@ function Book() {
 
 const STEPS = [
   ["Open", "The issuer escrows 1,000 tTBILL in the book and approves who may bid."],
-  ["Seal", "Each browser commits to its bid, proves it valid in zero knowledge, and encrypts it to the settler and auditor."],
+  ["Seal", "Each browser commits to its bid, encrypts it to the settler and auditor, and proves in zero knowledge that the bid is valid and the encryption is honest."],
   ["Clear", "The settler proves one uniform price and the fills. The contract checks the proof against the sealed bids."],
   ["Settle", "Tokens to winners, USDC to the issuer, escrow change back. Losing bids stay sealed for good."],
 ];
@@ -56,6 +56,7 @@ const DIFF = [
   ["Pay your own bid", "Everyone pays one clearing price"],
   ["All or nothing", "Fair partial fill at the margin"],
   ["Bids revealed after close", "Losing bids are never revealed"],
+  ["Trust the bidder's ciphertext", "Proof that the auditor can open every bid"],
 ];
 
 export function Home() {
@@ -81,7 +82,7 @@ export function Home() {
             <a className="button ghost big" href={lastRound}>See the last round on testnet</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
-            About 2 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            About 2½ minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
             or keys needed.
           </p>
         </div>
@@ -159,15 +160,25 @@ export function Home() {
           <summary>Honest limits</summary>
           <ul>
             <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
-            <li>The settler sees bid openings. Hiding them from the settler needs MPC.</li>
+            <li>The settler sees bid openings after close. It can't change the result, and every bid it can open is proven to be the committed one. Hiding bids from the settler too needs MPC.</li>
+            <li>The auditor key in the judge run is a throwaway testnet key, kept only in your tab.</li>
             <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
             <li>Escrow is rounded up to 50 USDC buckets, so it shows a coarse upper bound on price × quantity. 8 slots.</li>
           </ul>
         </details>
       </section>
 
+      <section className="whofor" data-reveal>
+        <div>
+          <p className="eyebrow"><span>Who it's for</span></p>
+          <h3>Issuers and placement desks selling a tranche of a tokenized fund, T-bill or debt issue to approved investors.</h3>
+          <p className="dim">Tokenized real-world assets on Stellar reached about $4.0B in August 2026 (sourced on the market page). No pilots or user quotes yet, and we don't claim any.</p>
+        </div>
+        <a className="button ghost" href="#/market">Market, buyer and pricing →</a>
+      </section>
+
       <section className="closer" data-reveal>
-        <h2>See it settle in two minutes.</h2>
+        <h2>See it settle in about 2½ minutes.</h2>
         <p>Fresh accounts, real proofs, real settlement, all from this tab.</p>
         <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
       </section>

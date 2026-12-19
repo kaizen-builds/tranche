@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { prepareBid, suggestEscrow } from "@tranche/demo";
-import { chain, DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
+import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
+import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound, isEligible, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
 import { loadSandbox, fundInvestor } from "../lib/sandbox.ts";
 import { browserProver } from "../lib/prover.ts";
@@ -21,7 +22,8 @@ export function Invest() {
   const [roundId, setRoundId] = useState(String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
   const [state, setState] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
   const [eligible, setEligible] = useState<boolean | null>(null);
-  const [balance, setBalance] = useState<bigint | null>(null);
+  /** undefined: loading; null: no USDC trustline. */
+  const [balance, setBalance] = useState<bigint | null | undefined>(undefined);
   const [price, setPrice] = useState("1.00");
   const [qty, setQty] = useState("200");
   const [busy, setBusy] = useState<string | null>(null);
@@ -29,10 +31,15 @@ export function Invest() {
   const [placed, setPlaced] = useState<MyBid[]>(myBids);
   const [n, setN] = useState(0);
 
+  // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
   useEffect(() => {
     setState(null);
     setEligible(null);
-    setBalance(null);
+    setBalance(undefined);
+  }, [book, roundId, signer]);
+
+  useEffect(() => {
+    // Keep showing the last values while a refresh runs, so the panel never flashes stale "no" states.
     if (!book || !roundId) return;
     let live = true;
     (async () => {
@@ -60,6 +67,25 @@ export function Invest() {
   const escrow = p !== null && q !== null && q > 0n ? suggestEscrow(p, q) : null;
   const closed = state ? Number(state.round.close_at) <= Date.now() / 1000 : false;
   const mine = placed.filter((b) => b.book === book && String(b.round) === roundId && b.bidder === signer?.publicKey);
+  const alreadyBid = !!signer && (mine.length > 0 || !!state?.bids.some((b) => b?.bidder === signer.publicKey));
+  // Why the button is disabled, in plain words. null means it can be pressed.
+  const blocked: string | null = !signer
+    ? "Choose who is bidding first (step 01)."
+    : !state
+      ? "Reading the round from testnet…"
+      : alreadyBid
+        ? "You already have a sealed bid in this round. Each investor gets one bid; the contract refuses a second one (DuplicateBid)."
+        : closed
+          ? "Bidding is closed for this round."
+          : eligible === false
+            ? "This address is not approved for this round. Ask the issuer to add it."
+            : balance === null
+              ? "This address has no demo USDC yet. Get some first."
+              : escrow === null
+                ? "Enter a price and a whole-number quantity."
+                : typeof balance === "bigint" && balance < escrow
+                  ? `Not enough USDC: the escrow is ${usdc(escrow, 0)} and you hold ${usdc(balance)}.`
+                  : null;
 
   return (
     <>
@@ -85,7 +111,7 @@ export function Invest() {
                 </button>
               ))}
               <button className="primary" onClick={() => act("wallet", async () => setSigner(await connectWallet()))}>
-                Connect a wallet (Varial, xBull, Albedo…)
+                Connect a wallet (Varial, formerly Freighter; xBull; Albedo)
               </button>
               {!sb && <p className="fine">No issuer desk in this browser yet. <a href="#/issuer">Open one</a> to get demo investors and a round, or enter a book and round below.</p>}
             </div>
@@ -96,7 +122,7 @@ export function Invest() {
               <dd>{eligible === null ? "…" : eligible ? <Badge tone="done">yes</Badge> : <Badge tone="warn">no, ask the issuer</Badge>}</dd>
               <dt>USDC balance</dt>
               <dd>
-                {balance === null ? "no USDC trustline" : `${usdc(balance)} USDC`}{" "}
+                {balance === undefined ? "…" : balance === null ? "no demo USDC yet" : `${usdc(balance)} USDC`}{" "}
                 {sb && book === sb.book && (
                   <button className="ghost small" disabled={!!busy} onClick={() => act("faucet", () => fundInvestor(sb, signer))}>
                     {busy === "faucet" ? "…" : "get 1,000 demo USDC"}
@@ -133,7 +159,7 @@ export function Invest() {
           <label>Escrow posted (public)<input readOnly value={escrow !== null ? usdc(escrow, 0) : "—"} /></label>
           <button
             className="primary"
-            disabled={!signer || !state || closed || !!busy || escrow === null}
+            disabled={!!busy || blocked !== null}
             onClick={() =>
               act("bid", async () => {
                 if (!signer || !state || p === null || q === null || escrow === null) return;
@@ -157,6 +183,7 @@ export function Invest() {
             {busy === "bid" ? "Proving & sealing…" : "Seal and submit"}
           </button>
         </div>
+        {blocked && !busy && <p className="blocked">{blocked}</p>}
         <p className="fine"><Shield size={13} /> Escrow is your price × quantity rounded up to the next 50 USDC. At settlement you pay the clearing price only, and the rest comes back.</p>
         <ErrorNote error={error} />
         {mine.map((b) => (

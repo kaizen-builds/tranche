@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Home } from "./pages/Home.tsx";
-import { Run } from "./pages/Run.tsx";
-import { Round } from "./pages/Round.tsx";
-import { Auditor } from "./pages/Auditor.tsx";
-import { Issuer } from "./pages/Issuer.tsx";
-import { Invest } from "./pages/Invest.tsx";
+
+// Every page but Home talks to Stellar and/or proves in the browser: load those (Stellar SDK,
+// snarkjs, wallet kit) only when a page needs them, so the landing page stays light.
+const Run = lazy(() => import("./pages/Run.tsx").then((m) => ({ default: m.Run })));
+const Round = lazy(() => import("./pages/Round.tsx").then((m) => ({ default: m.Round })));
+const Auditor = lazy(() => import("./pages/Auditor.tsx").then((m) => ({ default: m.Auditor })));
+const Issuer = lazy(() => import("./pages/Issuer.tsx").then((m) => ({ default: m.Issuer })));
+const Market = lazy(() => import("./pages/Market.tsx").then((m) => ({ default: m.Market })));
+const Invest = lazy(() => import("./pages/Invest.tsx").then((m) => ({ default: m.Invest })));
 import { DEPLOYMENT, LATEST_RUN } from "./lib/env.ts";
 import { Logo } from "./Tide.tsx";
 import { Github } from "./icons.tsx";
@@ -32,12 +36,30 @@ const NAV = [
   ["issuer", "Issuer"],
   ["invest", "Investor"],
   ["auditor", "Auditor"],
+  ["market", "Market"],
 ] as const;
+
+function NotFound() {
+  return (
+    <section className="notfound">
+      <p className="eyebrow"><span>404</span> Not a page</p>
+      <h1>Nothing lives at this address.</h1>
+      <p className="lede-sm">The link may be old or mistyped.</p>
+      <p className="cta">
+        <a className="button primary" href="#/">Go to the home page</a>
+        <a className="button ghost" href="#/run">Run a round</a>
+      </p>
+    </section>
+  );
+}
 
 export function App() {
   const [route, setRoute] = useState(parse);
   useEffect(() => {
-    const on = () => setRoute(parse());
+    const on = () => {
+      setRoute(parse());
+      window.scrollTo(0, 0); // every route change starts at the top
+    };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -50,7 +72,9 @@ export function App() {
     case "auditor": page = <Auditor query={route.query} />; break;
     case "issuer": page = <Issuer />; break;
     case "invest": page = <Invest />; break;
-    default: page = <Home />;
+    case "market": page = <Market />; break;
+    case undefined: page = <Home />; break;
+    default: page = <NotFound />;
   }
   return (
     <>
@@ -72,7 +96,9 @@ export function App() {
           <a className="iconlink" href="https://github.com/kaizen-builds/tranche" target="_blank" rel="noreferrer" aria-label="Source on GitHub"><Github /></a>
         </div>
       </header>
-      <main key={route.path.join("/")}>{page}</main>
+      <main key={route.path.join("/")}>
+        <Suspense fallback={<div className="page-loading" aria-busy="true"><span />Loading…</div>}>{page}</Suspense>
+      </main>
       <footer className="foot">
         <div className="foot-in">
           <div className="foot-brand">
@@ -90,6 +116,8 @@ export function App() {
           <div className="foot-col">
             <b>Read</b>
             <a href="https://github.com/kaizen-builds/tranche">Source</a>
+            <a href="#/market">Market</a>
+            <a href="https://github.com/kaizen-builds/tranche/blob/main/docs/threat-model.md">Threat model</a>
             <a href="https://github.com/kaizen-builds/tranche/blob/main/docs/decisions.md">Design notes</a>
             <a href="https://github.com/kaizen-builds/tranche/tree/main/circuits">Circuits</a>
             <a href="https://github.com/kaizen-builds/tranche/tree/main/contracts">Contracts</a>

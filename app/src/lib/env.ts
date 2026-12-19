@@ -1,4 +1,5 @@
-import { Chain, type Deployment, type Net } from "@tranche/chain";
+// Plain data only: the home page imports this, so it must not pull in the Stellar SDK.
+import type { Deployment, Net } from "@tranche/chain";
 import deployment from "../../../deployments/testnet.json";
 import latestRun from "../../../deployments/runs/testnet-zk-latest.json";
 
@@ -13,5 +14,7 @@ export const NET: Net = {
   explorer: (kind, id) => `https://stellar.expert/explorer/testnet/${kind}/${id}`,
 };
 
-export const chain = new Chain(NET);
 export const explorer = NET.explorer;
+
+/** The judge run hands its throwaway auditor key over in this tab's sessionStorage, never in the URL. */
+export const auditorKeySlot = (book: string) => `tranche.auditorKey.${book}`;

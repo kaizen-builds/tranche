@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { commitment, fromHex, keypairFromSeed, openSealed, toBytes32 } from "@tranche/core";
 import { readSealedBids } from "@tranche/settler";
-import { chain, DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
+import { DEPLOYMENT, LATEST_RUN, auditorKeySlot } from "../lib/env.ts";
+import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound } from "../lib/book.ts";
 import { usdc, hex } from "../lib/format.ts";
 import { loadSandbox } from "../lib/sandbox.ts";
@@ -19,11 +20,23 @@ interface Row {
   alloc?: bigint;
 }
 
+/** Old links carried ?key=…: take it once, then remove it from the address bar and history. */
+function takeKeyFromUrl(query: URLSearchParams): string | null {
+  const k = query.get("key");
+  if (!k) return null;
+  const q = new URLSearchParams(query);
+  q.delete("key");
+  const rest = q.toString();
+  history.replaceState(null, "", `#/auditor${rest ? `?${rest}` : ""}`);
+  return k;
+}
+
 export function Auditor({ query }: { query: URLSearchParams }) {
   const sb = loadSandbox();
+  const [urlKey] = useState(() => takeKeyFromUrl(query));
   const [book, setBook] = useState(query.get("book") ?? sb?.book ?? DEPLOYMENT.contracts.tranche_book);
   const [round, setRound] = useState(query.get("round") ?? String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
-  const [key, setKey] = useState(query.get("key") ?? (sb && book === sb.book ? sb.auditorSeedHex : ""));
+  const [key, setKey] = useState(() => urlKey ?? sessionStorage.getItem(auditorKeySlot(book)) ?? (sb && book === sb.book ? sb.auditorSeedHex : ""));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [price, setPrice] = useState<bigint | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +98,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="64 hex characters" /></label>
             <button className="primary" disabled={busy || !key} onClick={open}>{busy ? "Decrypting…" : "Decrypt and check"}</button>
           </div>
+          <p className="fine"><Shield size={13} /> Demo grade: a throwaway testnet key, kept only in this tab and never put in a link. A real auditor keeps the key offline.</p>
           <ErrorNote error={error} />
         </div>
         <div className="explain">
@@ -105,6 +119,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
               { label: "Clearing price", value: price !== null ? usdc(price) : "—", sub: "USDC on-chain", tone: "primary" },
             ]}
           />
+          <div className="tablewrap">
           <table className="table">
             <thead><tr><th>Slot</th><th>Bidder</th><th>Price</th><th>Qty</th><th>Escrow</th><th>Filled</th><th>Commitment</th><th>Bid tx</th></tr></thead>
             <tbody>
@@ -122,6 +137,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
               ))}
             </tbody>
           </table>
+          </div>
           {price !== null && (
             <p className="fine">Every filled bid is at or above {usdc(price)} and every bid below it got nothing. You can check that against the table.</p>
           )}
