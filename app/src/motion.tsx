@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from "react";
 
 export const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Adds `.in` to every [data-reveal] element as it scrolls into view. Call once per page render. */
+/** Adds `.in` to every [data-reveal] element as it scrolls into view, including ones rendered later. */
 export function useReveal(dep: unknown) {
   useEffect(() => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]:not(.in)"));
     if (reduced() || !("IntersectionObserver" in window)) {
-      els.forEach((e) => e.classList.add("in"));
-      return;
+      const all = () => document.querySelectorAll<HTMLElement>("[data-reveal]:not(.in)").forEach((e) => e.classList.add("in"));
+      all();
+      const mo = new MutationObserver(all);
+      mo.observe(document.body, { childList: true, subtree: true });
+      return () => mo.disconnect();
     }
     const io = new IntersectionObserver(
       (entries) => {
@@ -20,10 +22,23 @@ export function useReveal(dep: unknown) {
           }
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.08 },
     );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    const seen = new WeakSet<Element>();
+    const scan = () =>
+      document.querySelectorAll<HTMLElement>("[data-reveal]:not(.in)").forEach((e) => {
+        if (!seen.has(e)) {
+          seen.add(e);
+          io.observe(e);
+        }
+      });
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+    };
   }, [dep]);
 }
 

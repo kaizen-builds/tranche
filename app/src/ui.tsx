@@ -1,3 +1,4 @@
+import { Tide } from "./Tide.tsx";
 import { useState, type ReactNode } from "react";
 import { explorer } from "./lib/env.ts";
 import { short } from "./lib/format.ts";
@@ -58,4 +59,42 @@ export function ErrorNote({ error }: { error: unknown }) {
     "16": "InvalidParams",
   };
   return <p className="error">{code ? `Contract refused it. ${names[code] ?? `error #${code}`}.` : msg.slice(0, 300)}</p>;
+}
+
+
+/** Shared page header: numbered eyebrow, title, lede, and a strip of tide art on the right. */
+export function PageHead({ n, label, title, children, art = true }: { n: string; label: string; title: ReactNode; children?: ReactNode; art?: boolean }) {
+  return (
+    <header className={`pagehead ${art ? "with-art" : ""}`}>
+      <div className="pagehead-copy">
+        <p className="eyebrow rise"><span>{n}</span> {label}</p>
+        <h1 className="rise" style={{ "--d": 1 } as React.CSSProperties}>{title}</h1>
+        {children && <div className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>{children}</div>}
+      </div>
+      {art && (
+        <div className="pagehead-art" aria-hidden="true">
+          <Tide className="tide" />
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** Big numbers in a row. */
+export function Stats({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode; tone?: "primary" | "accent" | "ink" }[] }) {
+  return (
+    <div className="statrow">
+      {items.map((s) => (
+        <div key={s.label} className={`statcell ${s.tone ?? ""}`}>
+          <span>{s.label}</span>
+          <b>{s.value}</b>
+          {s.sub && <small>{s.sub}</small>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
 }

@@ -2,7 +2,7 @@ import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { Addr, Tx } from "../ui.tsx";
 import { go } from "../App.tsx";
 import { Tide, Spark } from "../Tide.tsx";
-import { CountUp, useReveal } from "../motion.tsx";
+import { CountUp } from "../motion.tsx";
 
 const BOOK = [
   ["A", "1.02", 300, 300],
@@ -59,7 +59,6 @@ const DIFF = [
 ];
 
 export function Home() {
-  useReveal("home");
   const costs = LATEST_RUN.costs ?? {};
   const cpu = (k: string) => Math.max(...(costs[k] ?? []).map((c: any) => c.instructions ?? 0)) / 1e6;
   const tx = (kind: string) => LATEST_RUN.steps.find((s: any) => s.kind === kind)?.tx;

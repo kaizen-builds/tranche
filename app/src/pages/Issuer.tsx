@@ -4,7 +4,8 @@ import { chain } from "../lib/env.ts";
 import { addDemoInvestors, loadSandbox, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
 import { loadRound, STATUS, type ResultView, type RoundView } from "../lib/book.ts";
 import { parseUsd, timeLeft, usdc } from "../lib/format.ts";
-import { Addr, Badge, ErrorNote, Tx } from "../ui.tsx";
+import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
+import { Coins, Doc, Shield, Users, Check } from "../icons.tsx";
 
 export function Issuer() {
   const [sb, setSb] = useState<Sandbox | null>(loadSandbox);
@@ -27,48 +28,51 @@ export function Issuer() {
 
   if (!sb) {
     return (
-      <section className="pagehead">
-        <p className="eyebrow">Issuer · Lagoon Treasury Fund</p>
-        <h1>Open your own desk</h1>
-        <p className="lede">
-          This sets up a private issuer desk on Stellar testnet, from your browser: an issuer account, your own tTBILL
-          (OpenZeppelin token, 1,000,000 minted to you), demo USDC with a faucet for your investors, and your own
-          tranche_book wired to the shared Groth16 verifiers. About 30 seconds.
-        </p>
-        <p className="fine">
-          Testnet only. The desk's keys, including the settler and auditor demo keys, are kept in this browser's localStorage.
-          In production the settler and auditor would be separate parties.
-        </p>
-        <button className="primary big" disabled={busy} onClick={() => act(async () => setSb(await setupSandbox(say)))}>
-          {busy ? "Setting up…" : "Set up my desk"}
-        </button>
-        <Log lines={log} busy={busy} />
-        <ErrorNote error={error} />
-      </section>
+      <>
+        <PageHead n="Issuer" label="Lagoon Treasury Fund" title={<>Open your own <em>issuer desk.</em></>}>
+          Your browser sets up a private desk on Stellar testnet in about 30 seconds. Then open a round, approve
+          investors, and run the settler yourself.
+        </PageHead>
+        <section className="launch" data-reveal>
+          <ul className="plan four">
+            <li><span><Coins size={18} /></span><b>Your tTBILL</b><small>OpenZeppelin token, 1,000,000 minted to you</small></li>
+            <li><span><Coins size={18} /></span><b>Demo USDC</b><small>Classic asset + contract, with a faucet</small></li>
+            <li><span><Doc size={18} /></span><b>Your tranche_book</b><small>Wired to the shared Groth16 verifiers</small></li>
+            <li><span><Shield size={18} /></span><b>Settler + auditor keys</b><small>Demo roles, kept in this browser</small></li>
+          </ul>
+          <div className="launch-go">
+            <button className="primary big" disabled={busy} onClick={() => act(async () => setSb(await setupSandbox(say)))}>
+              {busy ? "Setting up…" : <>Set up my desk <span className="arrow">→</span></>}
+            </button>
+            <p className="fine">Testnet only. In production the settler and auditor are separate parties; here they share your browser so one person can try every role.</p>
+          </div>
+          <Log lines={log} busy={busy} />
+          <ErrorNote error={error} />
+        </section>
+      </>
     );
   }
 
   return (
     <>
-      <section className="pagehead">
-        <p className="eyebrow">Issuer · your desk on testnet</p>
-        <h1>Lagoon Treasury Fund</h1>
-        <dl className="kv">
-          <dt>Issuer</dt><dd><Addr id={Keypair.fromSecret(sb.issuerSecret).publicKey()} /></dd>
-          <dt>tranche_book</dt><dd><Addr id={sb.book} /></dd>
-          <dt>tTBILL</dt><dd><Addr id={sb.tbill} /></dd>
-          <dt>USDC (demo)</dt><dd><Addr id={sb.usdc} /></dd>
-        </dl>
+      <PageHead n="Issuer desk" label="Your desk on testnet" title={<>Lagoon <em>Treasury Fund</em></>} art={false}>
+        Open a round, approve who may bid, then run the settler once bidding closes.
+      </PageHead>
+      <section className="meta" data-reveal>
+        <span><i>Issuer</i> <Addr id={Keypair.fromSecret(sb.issuerSecret).publicKey()} /></span>
+        <span><i>Book</i> <Addr id={sb.book} /></span>
+        <span><i>tTBILL</i> <Addr id={sb.tbill} /></span>
+        <span><i>USDC</i> <Addr id={sb.usdc} /></span>
       </section>
-      <div className="grid2">
+      <div className="grid2" data-reveal>
         <NewRound sb={sb} setSb={setSb} busy={busy} act={act} />
         <Investors sb={sb} setSb={setSb} busy={busy} act={act} say={say} />
       </div>
       <Log lines={log} busy={busy} />
       <ErrorNote error={error} />
       <section>
-        <h2>Your rounds</h2>
-        {sb.rounds.length === 0 && <p className="dim">No rounds yet.</p>}
+        <p className="eyebrow"><span>03</span> Your rounds</p>
+        {sb.rounds.length === 0 && <div className="empty">No rounds yet. Open one above.</div>}
         {[...sb.rounds].reverse().map((r) => (
           <RoundCard key={r.id} sb={sb} id={r.id} startLedger={r.startLedger} busy={busy} act={act} say={say} />
         ))}
@@ -91,6 +95,7 @@ function NewRound({ sb, setSb, busy, act }: { sb: Sandbox; setSb: (s: Sandbox) =
   const [done, setDone] = useState<string | null>(null);
   return (
     <div className="card">
+      <p className="eyebrow"><span>01</span> New round</p>
       <h3>Open a round</h3>
       <div className="form">
         <label>Units on offer<input value={supply} onChange={(e) => setSupply(e.target.value)} /></label>
@@ -144,7 +149,8 @@ function Investors({ sb, setSb, busy, act, say }: { sb: Sandbox; setSb: (s: Sand
   }
   return (
     <div className="card">
-      <h3>Investors (allowlist)</h3>
+      <p className="eyebrow"><span>02</span> <Users size={13} /> Allowlist</p>
+      <h3>Approve investors</h3>
       <p className="fine">Only approved addresses can bid. Approvals apply to your latest round{round ? ` (round ${round.id})` : ""}.</p>
       <div className="form">
         <label>
@@ -195,16 +201,28 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
     setN((x) => x + 1);
     setTimeout(() => setN((x) => x + 1), 5000); // RPC can lag a ledger behind
   };
+  const stage = round.status === 0 ? (closed ? 1 : 0) : round.status === 1 ? 2 : round.status === 2 ? 3 : 0;
   return (
-    <div className="card row">
-      <div>
-        <b>Round {id}</b> <Badge tone={round.status === 0 ? "open" : "done"}>{STATUS[round.status]}</Badge>
-        <div className="dim">
-          {String(round.supply)} tTBILL · reserve {usdc(round.reserve)} · {round.active} sealed bid(s) ·{" "}
-          {closed ? "bidding closed" : `closes in ${timeLeft(Number(round.close_at))}`}
-          {result && <> · cleared at <b>{usdc(result.clearing_price)}</b>, sold {String(result.sold)}</>}
+    <div className="card roundcard">
+      <div className="rc-head">
+        <div>
+          <b>Round {id}</b> <Badge tone={round.status === 0 ? "open" : round.status === 3 ? "warn" : "done"}>{STATUS[round.status]}</Badge>
+          <div className="dim">
+            {String(round.supply)} tTBILL · reserve {usdc(round.reserve)} · {round.active} sealed bid{round.active === 1 ? "" : "s"} ·{" "}
+            {closed ? "bidding closed" : `closes in ${timeLeft(Number(round.close_at))}`}
+          </div>
         </div>
+        {result && (
+          <div className="rc-result"><span>cleared at</span><b>{usdc(result.clearing_price)}</b><span>sold {String(result.sold)}</span></div>
+        )}
       </div>
+      <ol className="stepper small">
+        {["Bidding", "Closed", "Proven", "Settled"].map((l, i) => (
+          <li key={l} className={i < stage || stage === 3 ? "done" : i === stage ? "active" : "todo"}>
+            <i>{i < stage || stage === 3 ? <Check size={12} /> : i + 1}</i><span>{l}</span>
+          </li>
+        ))}
+      </ol>
       <div className="actions">
         <a className="button ghost small" href={`#/round/${sb.book}/${id}`}>Public page</a>
         <a className="button ghost small" href={`#/auditor?book=${sb.book}&round=${id}&key=${sb.auditorSeedHex}`}>Audit</a>

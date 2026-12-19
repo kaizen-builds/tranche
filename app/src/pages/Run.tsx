@@ -2,23 +2,36 @@ import { useEffect, useRef, useState } from "react";
 import { runStory, type StoryRecord, type StoryStep } from "@tranche/demo";
 import { DEPLOYMENT, NET } from "../lib/env.ts";
 import { browserProver } from "../lib/prover.ts";
-import { Tx, ErrorNote, Badge } from "../ui.tsx";
+import { Tx, ErrorNote, PageHead } from "../ui.tsx";
 import { usdc } from "../lib/format.ts";
+import { Arrow, Check, Clock, Cross, Eye, Lock, Shield } from "../icons.tsx";
 
 const NAMES = ["A", "B", "C", "D", "E", "F", "G", "H"];
+type Step = StoryStep & { at: number };
+
+const STAGES: { label: string; hint: string; done: (s: Step[], rec: StoryRecord | null) => boolean }[] = [
+  { label: "Accounts", hint: "Fresh testnet accounts from friendbot", done: (s) => s.some((x) => /^created/.test(x.step)) },
+  { label: "Contracts", hint: "tTBILL, two verifiers, the book", done: (s) => s.some((x) => /deployed tranche_book/.test(x.step)) },
+  { label: "Round opens", hint: "1,000 tTBILL escrowed, 8 approved", done: (s) => s.some((x) => x.kind === "set_eligible") },
+  { label: "Sealed bids", hint: "8 Groth16 proofs, made in this tab", done: (s) => s.filter((x) => x.kind === "submit_bid").length === 8 },
+  { label: "Bidding closes", hint: "100-second window", done: (s) => s.some((x) => /^settler:/.test(x.step)) },
+  { label: "Clearing proof", hint: "One price, verified on-chain", done: (s) => s.some((x) => x.kind === "finalize") },
+  { label: "Settlement", hint: "Tokens and USDC move", done: (s) => s.some((x) => x.kind === "settle") },
+  { label: "Checks", hint: "Independent checks on the result", done: (_s, r) => !!r },
+];
 
 export function Run() {
-  const [steps, setSteps] = useState<StoryStep[]>([]);
+  const [steps, setSteps] = useState<Step[]>([]);
   const [state, setState] = useState<"idle" | "running" | "done" | "error">("idle");
   const [error, setError] = useState<unknown>(null);
   const [rec, setRec] = useState<StoryRecord | null>(null);
   const [t0, setT0] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const endRef = useRef<HTMLDivElement>(null);
+  const logEnd = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     if (state !== "running") return;
-    const i = setInterval(() => setNow(Date.now()), 500);
+    const i = setInterval(() => setNow(Date.now()), 250);
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => {
@@ -27,7 +40,7 @@ export function Run() {
     };
   }, [state]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    logEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [steps.length]);
 
   async function start() {
@@ -43,7 +56,7 @@ export function Run() {
         prover: browserProver,
         code: { hashes: DEPLOYMENT.wasmHashes as any },
         biddingSecs: 100,
-        onStep: (s) => setSteps((prev) => [...prev, s]),
+        onStep: (s) => setSteps((prev) => [...prev, { ...s, at: Date.now() }]),
       });
       setRec(r);
       setState(r.checks.every((c) => c.ok) ? "done" : "error");
@@ -54,107 +67,155 @@ export function Run() {
   }
 
   const sealed = steps.filter((s) => s.kind === "submit_bid");
-  const finalized = steps.find((s) => s.kind === "finalize");
   const checks = steps.filter((s) => s.ok !== undefined);
-  const elapsed = Math.round(((state === "running" ? now : rec ? Date.parse(rec.finishedAt!) : now) - t0) / 1000);
+  const elapsed = Math.max(0, Math.round(((rec?.finishedAt ? Date.parse(rec.finishedAt) : now) - t0) / 1000));
   const book = rec?.contracts.tranche_book;
+  const activeIdx = state === "running" ? STAGES.findIndex((g) => !g.done(steps, rec)) : -1;
+  const wait = steps.find((s) => /^waiting \d+s/.test(s.step));
+  const closeLeft = wait ? Math.max(0, Math.ceil((wait.at + Number(/(\d+)s/.exec(wait.step)![1]) * 1000 - now) / 1000)) : null;
+  const raised = rec ? BigInt(rec.clearingPrice) * rec.alloc.reduce((a, x) => a + BigInt(x), 0n) : null;
 
   return (
     <>
-      <section className="pagehead">
-        <p className="eyebrow">Judge mode</p>
-        <h1>Run a whole round for me</h1>
-        <p className="lede">
-          This runs the README story on Stellar testnet from your browser: 12 fresh accounts from friendbot, a fresh
-          tTBILL token and tranche_book (from the code already on testnet), 8 sealed bids each with a Groth16 proof made
-          here, one unapproved wallet refused, a clearing proof, settlement, and an auditor check.
-        </p>
-        <p className="fine">
-          The keys it uses are generated in this tab and thrown away; nothing is sent to any server but Stellar testnet.
-          It takes about two minutes, most of it the 100-second bidding window.
-        </p>
-        {state !== "running" && (
-          <button className="primary big" onClick={start}>{state === "idle" ? "Start the round" : "Run it again"}</button>
-        )}
-        {state === "running" && <p className="running"><span className="spinner" /> Running… {elapsed}s</p>}
-        <ErrorNote error={error} />
-      </section>
+      <PageHead n="Judge mode" label="Two minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
+        Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
+        made right here, one outsider is refused, a proof sets one fair price, and everything settles on-chain.
+      </PageHead>
 
-      {(state !== "idle" || steps.length > 0) && (
-        <section className="split runsplit">
-          <div>
-            <h2>What the public sees</h2>
-            <div className="slots">
-              {NAMES.map((n, i) => {
-                const s = sealed[i];
-                const alloc = rec?.alloc[i];
-                return (
-                  <div key={n} className={`slot ${s ? "taken" : ""} ${alloc && alloc !== "0" ? "won" : ""}`}>
-                    <span className="slotn">slot {i}</span>
-                    {s ? (
-                      <>
-                        <span className="lock">sealed bid</span>
-                        <span className="mono dim">price hidden · qty hidden</span>
-                        {alloc !== undefined && <span className="alloc">{alloc === "0" ? "not filled" : `filled ${alloc}`}</span>}
-                        <Tx hash={s.tx} />
-                      </>
-                    ) : (
-                      <span className="dim">empty</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="clearing">
-              {rec ? (
-                <>
-                  <span className="dim">Clearing price</span>
-                  <b>{usdc(rec.clearingPrice)} USDC</b>
-                  <span className="dim">issuer received {usdc(BigInt(rec.clearingPrice) * rec.alloc.reduce((a, x) => a + BigInt(x), 0n))} USDC</span>
-                </>
-              ) : finalized ? (
-                <span className="dim">finalized, settling…</span>
-              ) : (
-                <span className="dim">Clearing price appears after the proof is verified on-chain.</span>
-              )}
-            </div>
-          </div>
-          <div>
-            <h2>Every step, on testnet</h2>
-            <ol className="log">
-              {steps.map((s, i) => (
-                <li key={i} className={s.ok === undefined ? "" : s.ok ? "ok" : "bad"}>
-                  <span>{s.ok === undefined ? "•" : s.ok ? "✓" : "✗"}</span>
-                  <span>
-                    {s.step}
-                    {s.detail && <span className="dim"> · {s.detail.length > 60 ? s.detail.slice(0, 56) + "…" : s.detail}</span>}{" "}
-                    <Tx hash={s.tx} />
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <div ref={endRef} />
+      {state === "idle" && (
+        <section className="launch" data-reveal>
+          <ol className="plan">
+            {STAGES.map((g, i) => (
+              <li key={g.label} style={{ "--d": i } as React.CSSProperties}>
+                <span className="mono">{String(i + 1).padStart(2, "0")}</span>
+                <b>{g.label}</b>
+                <small>{g.hint}</small>
+              </li>
+            ))}
+          </ol>
+          <div className="launch-go">
+            <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
+            <p className="fine">
+              Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
+              tab open for about 2–3 minutes.
+            </p>
           </div>
         </section>
       )}
 
+      {state !== "idle" && (
+        <>
+          <section className="runbar" aria-live="polite">
+            <div className="runbar-head">
+              <span className={`pulse ${state}`} />
+              <b>{state === "running" ? STAGES[Math.max(0, activeIdx)].label + "…" : state === "done" ? "Round settled" : "Stopped"}</b>
+              <span className="mono dim"><Clock size={15} /> {elapsed}s</span>
+              {closeLeft !== null && closeLeft > 0 && state === "running" && (
+                <span className="countdown mono">bidding closes in {closeLeft}s</span>
+              )}
+            </div>
+            <ol className="stepper">
+              {STAGES.map((g, i) => {
+                const done = g.done(steps, rec);
+                const st = done ? "done" : i === activeIdx ? "active" : "todo";
+                return (
+                  <li key={g.label} className={st}>
+                    <i>{done ? <Check size={13} /> : i + 1}</i>
+                    <span>{g.label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <ErrorNote error={error} />
+          </section>
+
+          <section className="split runsplit">
+            <div>
+              <p className="eyebrow"><span><Eye size={14} /></span> What the public sees</p>
+              <div className="slots">
+                {NAMES.map((n, i) => {
+                  const s = sealed[i];
+                  const alloc = rec?.alloc[i];
+                  const won = alloc !== undefined && alloc !== "0";
+                  return (
+                    <div key={n} className={`slot ${s ? "taken" : ""} ${won ? "won" : ""}`}>
+                      <div className="slot-top">
+                        <span className="slotn">slot {i}</span>
+                        {s && <Lock size={14} />}
+                      </div>
+                      {s ? (
+                        <>
+                          <span className="sealedline"><i /><i /><i /><i /> price</span>
+                          <span className="sealedline"><i /><i /><i /> qty</span>
+                          <span className="slot-foot">
+                            {alloc !== undefined ? <b className="alloc">{won ? `filled ${alloc}` : "not filled"}</b> : <span className="dim">sealed</span>}
+                            <Tx hash={s.tx} />
+                          </span>
+                        </>
+                      ) : (
+                        <span className="dim">waiting</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={`pricecard ${rec ? "set" : ""}`}>
+                <span>Clearing price</span>
+                <b>{rec ? `${usdc(rec.clearingPrice)} USDC` : "—"}</b>
+                <small>{rec ? `issuer received ${usdc(raised!)} USDC` : "appears once the proof is verified on-chain"}</small>
+              </div>
+            </div>
+            <div>
+              <p className="eyebrow"><span><Shield size={14} /></span> Every step, on testnet</p>
+              <ol className="log">
+                {steps.map((s, i) => (
+                  <li key={i} className={s.ok === undefined ? "" : s.ok ? "ok" : "bad"} ref={i === steps.length - 1 ? logEnd : undefined}>
+                    <span>{s.ok === undefined ? "•" : s.ok ? <Check size={14} /> : <Cross size={14} />}</span>
+                    <span>
+                      {s.step}
+                      {s.detail && <span className="dim"> · {s.detail.length > 56 ? s.detail.slice(0, 52) + "…" : s.detail}</span>}{" "}
+                      <Tx hash={s.tx} />
+                    </span>
+                  </li>
+                ))}
+                {state === "running" && <li className="working"><span className="spinner" /><span className="dim">working</span></li>}
+              </ol>
+            </div>
+          </section>
+        </>
+      )}
+
       {rec && (
-        <section className="result">
-          <h2>
-            {checks.filter((c) => c.ok).length} of {checks.length} checks passed in {rec.seconds}s{" "}
-            {state === "done" ? <Badge tone="done">round settled</Badge> : <Badge tone="warn">see failures</Badge>}
-          </h2>
+        <section className="verdict" data-reveal>
+          <div className="verdict-head">
+            <div>
+              <p className="eyebrow"><span>Result</span> round {rec.roundId} · {rec.seconds}s</p>
+              <h2>{checks.filter((c) => c.ok).length} of {checks.length} checks passed</h2>
+            </div>
+            <div className="verdict-nums">
+              <div><span>Price</span><b>{usdc(rec.clearingPrice)}</b></div>
+              <div><span>Fills</span><b>{rec.alloc.filter((a) => a !== "0").join(" · ")}</b></div>
+              <div><span>Raised</span><b>{usdc(raised!, 0)}</b></div>
+            </div>
+          </div>
+          <ul className="checks">
+            {checks.map((c, i) => (
+              <li key={i} className={c.ok ? "ok" : "bad"}>
+                <i>{c.ok ? <Check size={14} /> : <Cross size={14} />}</i>
+                <span>{c.step.replace(/^check: /, "")}</span>
+              </li>
+            ))}
+          </ul>
           <div className="cta">
-            <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open the public round page</a>
+            <a className="button primary" href={`#/round/${book}/${rec.roundId}`}>Open the public round <Arrow size={16} /></a>
             {rec.auditorSeedHex && (
               <a className="button ghost" href={`#/auditor?book=${book}&round=${rec.roundId}&key=${rec.auditorSeedHex}`}>
                 Open every bid as the auditor
               </a>
             )}
+            <button className="ghost" onClick={start}>Run it again</button>
           </div>
-          <p className="fine">
-            The auditor link carries this run's throwaway auditor key so you can try it. In production only the auditor holds it.
-          </p>
+          <p className="fine">The auditor link carries this run's throwaway auditor key so you can try it. In production only the auditor holds it.</p>
         </section>
       )}
     </>

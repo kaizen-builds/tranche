@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { prepareBid, suggestEscrow } from "@tranche/demo";
-import { chain } from "../lib/env.ts";
+import { chain, DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { loadConfig, loadRound, isEligible, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
 import { loadSandbox, fundInvestor } from "../lib/sandbox.ts";
 import { browserProver } from "../lib/prover.ts";
 import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
 import { parseUsd, usdc, timeLeft } from "../lib/format.ts";
-import { Addr, Badge, ErrorNote, Tx } from "../ui.tsx";
+import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
+import { Lock, Check, Shield } from "../icons.tsx";
 
 const MINE = "tranche.mybids.v1";
 interface MyBid { book: string; round: number; bidder: string; price: string; qty: string; escrow: string; tx: string }
@@ -16,8 +17,8 @@ const myBids = (): MyBid[] => JSON.parse(localStorage.getItem(MINE) ?? "[]");
 export function Invest() {
   const sb = loadSandbox();
   const [signer, setSigner] = useState<Signer | null>(null);
-  const [book, setBook] = useState(sb?.book ?? "");
-  const [roundId, setRoundId] = useState(String(sb?.rounds.at(-1)?.id ?? ""));
+  const [book, setBook] = useState(sb?.book ?? DEPLOYMENT.contracts.tranche_book);
+  const [roundId, setRoundId] = useState(String(sb?.rounds.at(-1)?.id ?? LATEST_RUN.roundId));
   const [state, setState] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
   const [eligible, setEligible] = useState<boolean | null>(null);
   const [balance, setBalance] = useState<bigint | null>(null);
@@ -62,19 +63,15 @@ export function Invest() {
 
   return (
     <>
-      <section className="pagehead">
-        <p className="eyebrow">Investor</p>
-        <h1>Place a sealed bid</h1>
-        <p className="lede">
-          Your price and quantity never leave this browser in the clear. It computes a Poseidon commitment, encrypts the
-          bid to the settler and the auditor, and makes a Groth16 proof that the bid is valid (price at or above reserve,
-          escrow covers it). The contract checks the proof; your escrow is a rounded bucket, so it does not give your bid away.
-        </p>
-      </section>
+      <PageHead n="Investor" label="Place a sealed bid" title={<>Bid without <em>showing your hand.</em></>}>
+        Your price and quantity never leave this browser in the clear. It commits to the bid, proves it is valid in zero
+        knowledge, and encrypts it to the settler and auditor. Your escrow is rounded, so it doesn't give your bid away.
+      </PageHead>
 
       <div className="grid2">
         <div className="card">
-          <h3>1 · Who is bidding</h3>
+          <p className="eyebrow"><span>01</span> Identity</p>
+          <h3>Who is bidding</h3>
           {signer ? (
             <p>
               <Badge tone={signer.kind === "wallet" ? "done" : "muted"}>{signer.label}</Badge> <Addr id={signer.publicKey} />{" "}
@@ -111,7 +108,8 @@ export function Invest() {
         </div>
 
         <div className="card">
-          <h3>2 · Which round</h3>
+          <p className="eyebrow"><span>02</span> Round</p>
+          <h3>Which round</h3>
           <div className="form">
             <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value.trim())} placeholder="C…" /></label>
             <label>Round<input value={roundId} onChange={(e) => setRoundId(e.target.value.trim())} /></label>
@@ -126,8 +124,9 @@ export function Invest() {
         </div>
       </div>
 
-      <section className="card">
-        <h3>3 · Your bid</h3>
+      <section className="card bidcard">
+        <p className="eyebrow"><span>03</span> <Lock size={13} /> Sealed bid</p>
+        <h3>Your bid</h3>
         <div className="form inline">
           <label>Price per unit (USDC)<input value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label>Quantity<input value={qty} onChange={(e) => setQty(e.target.value)} /></label>
@@ -158,12 +157,17 @@ export function Invest() {
             {busy === "bid" ? "Proving & sealing…" : "Seal and submit"}
           </button>
         </div>
-        <p className="fine">Escrow is your price × quantity rounded up to the next 50 USDC. At settlement you pay the clearing price only, and the rest comes back.</p>
+        <p className="fine"><Shield size={13} /> Escrow is your price × quantity rounded up to the next 50 USDC. At settlement you pay the clearing price only, and the rest comes back.</p>
         <ErrorNote error={error} />
         {mine.map((b) => (
-          <p key={b.tx} className="ok">
-            ✓ Sealed bid placed: {usdc(BigInt(b.price))} × {b.qty} (only you, the settler and the auditor know this). <Tx hash={b.tx} />
-          </p>
+          <div key={b.tx} className="receipt">
+            <i><Check size={18} /></i>
+            <div>
+              <b>Sealed bid placed: {usdc(BigInt(b.price))} × {b.qty}</b>
+              <span className="dim">Only you, the settler and the auditor can read this. On-chain it is a commitment and an escrow of {usdc(BigInt(b.escrow), 0)} USDC.</span>
+            </div>
+            <Tx hash={b.tx} />
+          </div>
         ))}
       </section>
     </>
