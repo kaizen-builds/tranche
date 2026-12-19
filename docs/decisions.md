@@ -89,3 +89,25 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   stays readable by `npm run verify` through judging.
 - Build-environment note: Node's built-in `fetch` (used for friendbot) needs `NODE_USE_ENV_PROXY=1`
   behind an HTTPS proxy. This doesn't matter on a normal network.
+
+## 2026-12-19: Web app
+
+- **The judge button runs in the browser, not on a server with stored keys.** The brief asked for
+  "server-held testnet demo keys". Instead, `#/run` runs the same `runStory` code as `npm run demo`
+  inside the page. It creates fresh testnet accounts with friendbot, deploys a new tTBILL, a new
+  `tranche_book` and new verifier instances from the wasm hashes already on testnet (so no wasm
+  upload), and makes every Groth16 proof (8 bid proofs and 1 clearing proof) with snarkjs in the
+  browser. The site therefore holds no secret and needs no backend: it is static, and it can't be
+  drained or abused beyond friendbot's own limits. The cost is that each judge run deploys its own
+  contracts, so it doesn't add rounds to the canonical book. The canonical book's rounds come from
+  `npm run demo` and are listed in the README.
+- **The judge run hands out its auditor key.** This throwaway key is used only for that run's book
+  and is generated in the tab. It goes into the auditor link so a judge can try the decrypt-and-check
+  flow. The canonical book's auditor key is never published.
+- **Issuer and investor views use a "desk" kept in the browser.** `#/issuer` deploys a private
+  tTBILL, demo USDC (classic asset plus SAC, with a faucet) and a `tranche_book` wired to the shared
+  verifier contracts. Its keys live in localStorage, including the settler and auditor keys, which
+  are labelled as demo roles. Investors can bid with demo keys from that desk or with a real wallet
+  through Stellar Wallets Kit (Varial, xBull, Albedo…). In production the settler and auditor are
+  separate parties. Here they share a browser only so one person can try every role.
+- The site uses hash routing, so it can be served as static files from any host.
