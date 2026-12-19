@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { Keypair } from "@stellar/stellar-sdk";
+import { prepareBid, suggestEscrow } from "@tranche/demo";
+import { chain } from "../lib/env.ts";
+import { loadConfig, loadRound, isEligible, type RoundView, type BidView, type ResultView } from "../lib/book.ts";
+import { loadSandbox, fundInvestor } from "../lib/sandbox.ts";
+import { browserProver } from "../lib/prover.ts";
+import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
+import { parseUsd, usdc, timeLeft } from "../lib/format.ts";
+import { Addr, Badge, ErrorNote, Tx } from "../ui.tsx";
+
+const MINE = "tranche.mybids.v1";
+interface MyBid { book: string; round: number; bidder: string; price: string; qty: string; escrow: string; tx: string }
+const myBids = (): MyBid[] => JSON.parse(localStorage.getItem(MINE) ?? "[]");
+
+export function Invest() {
+  const sb = loadSandbox();
+  const [signer, setSigner] = useState<Signer | null>(null);
+  const [book, setBook] = useState(sb?.book ?? "");
+  const [roundId, setRoundId] = useState(String(sb?.rounds.at(-1)?.id ?? ""));
+  const [state, setState] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
+  const [eligible, setEligible] = useState<boolean | null>(null);
+  const [balance, setBalance] = useState<bigint | null>(null);
+  const [price, setPrice] = useState("1.00");
+  const [qty, setQty] = useState("200");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [placed, setPlaced] = useState<MyBid[]>(myBids);
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    setState(null);
+    setEligible(null);
+    setBalance(null);
+    if (!book || !roundId) return;
+    let live = true;
+    (async () => {
+      const s = await loadRound(book, Number(roundId));
+      if (!live) return;
+      setState(s);
+      if (signer) {
+        setEligible(await isEligible(book, Number(roundId), signer.publicKey).catch(() => null));
+        const cfg = await loadConfig(book);
+        const r: any = await chain.reader(cfg.usdc, cfg.admin);
+        setBalance(await r.balance({ id: signer.publicKey }).then((x: any) => BigInt(x.result)).catch(() => null));
+      }
+    })().catch((e) => live && setError(e));
+    return () => { live = false; };
+  }, [book, roundId, signer, n]);
+
+  async function act(label: string, f: () => Promise<void>) {
+    setBusy(label);
+    setError(null);
+    try { await f(); setN((x) => x + 1); } catch (e) { setError(e); } finally { setBusy(null); }
+  }
+
+  let p: bigint | null = null, q: bigint | null = null;
+  try { p = parseUsd(price); q = BigInt(qty); } catch { /* shown on submit */ }
+  const escrow = p !== null && q !== null && q > 0n ? suggestEscrow(p, q) : null;
+  const closed = state ? Number(state.round.close_at) <= Date.now() / 1000 : false;
+  const mine = placed.filter((b) => b.book === book && String(b.round) === roundId && b.bidder === signer?.publicKey);
+
+  return (
+    <>
+      <section className="pagehead">
+        <p className="eyebrow">Investor</p>
+        <h1>Place a sealed bid</h1>
+        <p className="lede">
+          Your price and quantity never leave this browser in the clear. It computes a Poseidon commitment, encrypts the
+          bid to the settler and the auditor, and makes a Groth16 proof that the bid is valid (price at or above reserve,
+          escrow covers it). The contract checks the proof; your escrow is a rounded bucket, so it does not give your bid away.
+        </p>
+      </section>
+
+      <div className="grid2">
+        <div className="card">
+          <h3>1 · Who is bidding</h3>
+          {signer ? (
+            <p>
+              <Badge tone={signer.kind === "wallet" ? "done" : "muted"}>{signer.label}</Badge> <Addr id={signer.publicKey} />{" "}
+              <button className="ghost small" onClick={() => { disconnectWallet(); setSigner(null); }}>change</button>
+            </p>
+          ) : (
+            <div className="form">
+              {sb?.investors.map((i) => (
+                <button key={i.name} onClick={() => setSigner(demoSigner(Keypair.fromSecret(i.secret), `${i.name} (demo key)`))}>
+                  {i.name} (demo key from your desk)
+                </button>
+              ))}
+              <button className="primary" onClick={() => act("wallet", async () => setSigner(await connectWallet()))}>
+                Connect a wallet (Varial, xBull, Albedo…)
+              </button>
+              {!sb && <p className="fine">No issuer desk in this browser yet. <a href="#/issuer">Open one</a> to get demo investors and a round, or enter a book and round below.</p>}
+            </div>
+          )}
+          {signer && (
+            <dl className="kv">
+              <dt>Approved for round</dt>
+              <dd>{eligible === null ? "…" : eligible ? <Badge tone="done">yes</Badge> : <Badge tone="warn">no, ask the issuer</Badge>}</dd>
+              <dt>USDC balance</dt>
+              <dd>
+                {balance === null ? "no USDC trustline" : `${usdc(balance)} USDC`}{" "}
+                {sb && book === sb.book && (
+                  <button className="ghost small" disabled={!!busy} onClick={() => act("faucet", () => fundInvestor(sb, signer))}>
+                    {busy === "faucet" ? "…" : "get 1,000 demo USDC"}
+                  </button>
+                )}
+              </dd>
+            </dl>
+          )}
+        </div>
+
+        <div className="card">
+          <h3>2 · Which round</h3>
+          <div className="form">
+            <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value.trim())} placeholder="C…" /></label>
+            <label>Round<input value={roundId} onChange={(e) => setRoundId(e.target.value.trim())} /></label>
+          </div>
+          {state && (
+            <p className="dim">
+              {String(state.round.supply)} units · reserve {usdc(state.round.reserve)} USDC · {state.round.slots_used}/8 slots used ·{" "}
+              {closed ? "bidding closed" : `closes in ${timeLeft(Number(state.round.close_at))}`}{" "}
+              <a href={`#/round/${book}/${roundId}`}>public page</a>
+            </p>
+          )}
+        </div>
+      </div>
+
+      <section className="card">
+        <h3>3 · Your bid</h3>
+        <div className="form inline">
+          <label>Price per unit (USDC)<input value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+          <label>Quantity<input value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+          <label>Escrow posted (public)<input readOnly value={escrow !== null ? usdc(escrow, 0) : "—"} /></label>
+          <button
+            className="primary"
+            disabled={!signer || !state || closed || !!busy || escrow === null}
+            onClick={() =>
+              act("bid", async () => {
+                if (!signer || !state || p === null || q === null || escrow === null) return;
+                if (p < state.round.reserve) throw new Error(`Price must be at least the reserve, ${usdc(state.round.reserve)} USDC.`);
+                if (q > state.round.supply) throw new Error(`Quantity can't exceed the ${String(state.round.supply)} units on offer.`);
+                const cfg = await loadConfig(book);
+                const prep = await prepareBid({
+                  bidder: signer.publicKey, roundId: Number(roundId), price: p, qty: q, escrow,
+                  reserve: state.round.reserve, supply: state.round.supply,
+                  settlerPub: cfg.settler_pubkey, auditorPub: cfg.auditor_pubkey, prover: browserProver,
+                });
+                const c: any = await chain.clientFor(book, signer.publicKey, signer.signTransaction);
+                const sent = await (await c.submit_bid({ round: Number(roundId), bidder: signer.publicKey, ...prep.args })).signAndSend();
+                const rec = { book, round: Number(roundId), bidder: signer.publicKey, price: String(p), qty: String(q), escrow: String(escrow), tx: sent.sendTransactionResponse.hash };
+                const all = [...myBids(), rec];
+                localStorage.setItem(MINE, JSON.stringify(all));
+                setPlaced(all);
+              })
+            }
+          >
+            {busy === "bid" ? "Proving & sealing…" : "Seal and submit"}
+          </button>
+        </div>
+        <p className="fine">Escrow is your price × quantity rounded up to the next 50 USDC. At settlement you pay the clearing price only, and the rest comes back.</p>
+        <ErrorNote error={error} />
+        {mine.map((b) => (
+          <p key={b.tx} className="ok">
+            ✓ Sealed bid placed: {usdc(BigInt(b.price))} × {b.qty} (only you, the settler and the auditor know this). <Tx hash={b.tx} />
+          </p>
+        ))}
+      </section>
+    </>
+  );
+}

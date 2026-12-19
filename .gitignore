@@ -13,3 +13,4 @@ circuits/build/*.sym
 deployments/local.json
 .env.*
 !.env.example
+app/public/circuits/

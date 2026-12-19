@@ -1,0 +1,33 @@
+{
+  "name": "@tranche/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-artifacts.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-artifacts.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@tranche/chain": "*",
+    "@tranche/clearing": "*",
+    "@tranche/core": "*",
+    "@tranche/demo": "*",
+    "@tranche/settler": "*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "snarkjs": "0.8.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "typescript": "^5.9",
+    "vite": "8.4.4",
+    "vite-plugin-node-polyfills": "0.28.0"
+  }
+}
