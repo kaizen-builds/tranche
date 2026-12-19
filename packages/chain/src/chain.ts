@@ -79,7 +79,7 @@ export class Chain {
 
   async submit(tx: Transaction): Promise<string> {
     const sent = await this.server.sendTransaction(tx);
-    if (sent.status === "ERROR") throw new Error(`send failed: ${JSON.stringify(sent.errorResult?.result().switch().name ?? sent)}`);
+    if (sent.status === "ERROR") throw new Error(`send failed: ${errorName(sent.errorResult) ?? JSON.stringify(sent)}`);
     const res = await this.server.pollTransaction(sent.hash, { attempts: 30 });
     if (res.status !== "SUCCESS") throw new Error(`tx ${sent.hash} ${res.status}`);
     return sent.hash;
@@ -163,6 +163,18 @@ export class Chain {
     return new contract.Client(spec, { ...this.signerOptions(kp), contractId }) as contract.Client & T;
   }
 
+  /** A contract client that signs through an external wallet (e.g. Stellar Wallets Kit). */
+  async clientFor<T = any>(
+    contractId: string,
+    publicKey: string,
+    signTransaction: (xdr: string, opts?: any) => Promise<{ signedTxXdr: string; signerAddress?: string }>,
+  ): Promise<contract.Client & T> {
+    const c = await this.client<T>(contractId, Keypair.random());
+    c.options.publicKey = publicKey;
+    c.options.signTransaction = signTransaction as any;
+    return c;
+  }
+
   /**
    * Read-only client (simulation only). Simulation needs an existing source
    * account; pass any funded account (its key is never used to sign).
@@ -203,5 +215,15 @@ export class Chain {
       ],
       [issuer],
     );
+  }
+}
+
+function errorName(r: any): string | undefined {
+  try {
+    const res = typeof r?.result === "function" ? r.result() : r?.result;
+    const sw = typeof res?.switch === "function" ? res.switch() : res?.switch;
+    return sw?.name;
+  } catch {
+    return undefined;
   }
 }
