@@ -11,7 +11,7 @@
     "circuits"
   ],
   "scripts": {
-    "demo": "node scripts/demo.ts",
+    "demo": "node scripts/e2e.ts --mode zk",
     "e2e": "node scripts/e2e.ts --mode zk",
     "e2e:reveal": "node scripts/e2e.ts --mode reveal",
     "deploy": "npm run build:contracts && node scripts/deploy.ts",
