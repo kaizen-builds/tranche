@@ -82,7 +82,7 @@ export function Home() {
             <a className="button ghost big" href={lastRound}>See the last round on testnet</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
-            About 2½ minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            2½ to 3½ minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
             or keys needed.
           </p>
         </div>
@@ -172,13 +172,13 @@ export function Home() {
         <div>
           <p className="eyebrow"><span>Who it's for</span></p>
           <h3>Issuers and placement desks selling a tranche of a tokenized fund, T-bill or debt issue to approved investors.</h3>
-          <p className="dim">Tokenized real-world assets on Stellar reached about $4.0B in August 2026 (sourced on the market page). No pilots or user quotes yet, and we don't claim any.</p>
+          <p className="dim">Tokenized real-world assets on Stellar reached about $4.1B at the end of Q3 2026 (sourced on the market page). No pilots or user quotes yet, and we don't claim any.</p>
         </div>
         <a className="button ghost" href="#/market">Market, buyer and pricing →</a>
       </section>
 
       <section className="closer" data-reveal>
-        <h2>See it settle in about 2½ minutes.</h2>
+        <h2>See it settle in about three minutes.</h2>
         <p>Fresh accounts, real proofs, real settlement, all from this tab.</p>
         <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
       </section>

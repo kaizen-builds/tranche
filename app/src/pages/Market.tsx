@@ -3,11 +3,11 @@ import { PageHead } from "../ui.tsx";
 // Every number here has a source and a date. Nothing on this page is a user, quote or pilot we don't have.
 const NUMBERS = [
   {
-    value: "about $4.0B",
+    value: "about $4.1B",
     label: "Tokenized real-world assets on Stellar",
-    note: "$3.996B on Aug 29, 2026, from Stellar's Dune dashboard. Up about fourfold in 2026.",
-    src: "https://cointelegraph.com/news/stellar-tokenized-rwa-market-nears-4b-after-fourfold-2026-growth",
-    srcName: "Cointelegraph",
+    note: "$4.12B at the end of Q3 2026 (Sep 30), from Stellar's Q3 report. Up from $868.8M at the end of 2025. Q4 figures are not out yet.",
+    src: "https://www.altcoinbuzz.io/stellar-s-tokenized-assets-jump-6-1x-to-4-12-billion-in-q3",
+    srcName: "Altcoin Buzz, on Stellar's Q3 report",
   },
   {
     value: "over $650M",
@@ -84,11 +84,11 @@ export function Market() {
       <section data-reveal>
         <p className="eyebrow"><span>04</span> Against what people use today</p>
         <div className="tablewrap">
-          <table className="table compare">
+          <table className="table compare stack">
             <thead><tr>{COMPARE[0].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
             <tbody>
               {COMPARE.slice(1).map((r) => (
-                <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i}>{c}</th> : <td key={i} className={i === 4 ? "us" : ""}>{c}</td>))}</tr>
+                <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i} data-label={COMPARE[0][i]} className={i === 4 ? "us" : ""}>{c}</td>))}</tr>
               ))}
             </tbody>
           </table>
