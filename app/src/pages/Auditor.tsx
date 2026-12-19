@@ -120,19 +120,19 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             ]}
           />
           <div className="tablewrap">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Slot</th><th>Bidder</th><th>Price</th><th>Qty</th><th>Escrow</th><th>Filled</th><th>Commitment</th><th>Bid tx</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.slot} className={r.alloc && r.alloc > 0n ? "won" : price !== null ? "lost" : ""}>
-                  <td className="mono">{r.slot}</td>
-                  <td><Addr id={r.bidder} /></td>
-                  <td className="mono"><b>{usdc(r.price)}</b></td>
-                  <td className="mono">{String(r.qty)}</td>
-                  <td className="mono">{usdc(r.escrow, 0)}</td>
-                  <td className="mono">{r.alloc === undefined ? "—" : String(r.alloc)}</td>
-                  <td>{r.match ? <span className="pill ok"><Check size={12} /> matches</span> : <span className="pill bad"><Cross size={12} /> differs</span>}</td>
-                  <td><Tx hash={r.tx} /></td>
+                  <td data-label="Slot" className="mono">{r.slot}</td>
+                  <td data-label="Bidder"><Addr id={r.bidder} /></td>
+                  <td data-label="Price" className="mono"><b>{usdc(r.price)}</b></td>
+                  <td data-label="Qty" className="mono">{String(r.qty)}</td>
+                  <td data-label="Escrow" className="mono">{usdc(r.escrow, 0)}</td>
+                  <td data-label="Filled" className="mono">{r.alloc === undefined ? "—" : String(r.alloc)}</td>
+                  <td data-label="Commitment">{r.match ? <span className="pill ok"><Check size={12} /> matches</span> : <span className="pill bad"><Cross size={12} /> differs</span>}</td>
+                  <td data-label="Bid tx"><Tx hash={r.tx} /></td>
                 </tr>
               ))}
             </tbody>

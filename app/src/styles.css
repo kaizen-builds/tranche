@@ -481,3 +481,18 @@ details.limits[open] summary::before { content: "– "; }
 .whofor p.dim { margin: 0; font-size: 0.9rem; }
 .whofor .button { white-space: nowrap; }
 @media (max-width: 760px) { .whofor { flex-direction: column; align-items: flex-start; } }
+
+/* tables become labelled cards on phones: every column stays readable, no sideways scrolling */
+@media (max-width: 760px) {
+  .tablewrap { overflow: visible; }
+  .tablewrap > table.stack { min-width: 0; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td, table.stack tbody th { display: block; width: 100%; }
+  table.stack { background: transparent; box-shadow: none; }
+  table.stack thead { display: none; }
+  table.stack tr { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.4rem 0.9rem; margin-bottom: 0.7rem; }
+  table.stack td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px dashed var(--line); text-align: right; }
+  table.stack td:last-child { border-bottom: 0; }
+  table.stack td::before { content: attr(data-label); color: var(--dim); font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; flex: none; max-width: 45%; }
+  table.stack tbody th { background: transparent; padding: 0.5rem 0 0.3rem; font-weight: 700; font-size: 0.95rem; border-bottom: 1px solid var(--line); }
+  table.stack td.us { background: var(--accent-soft); margin: 0 -0.9rem; padding: 0.45rem 0.9rem; width: auto; }
+}
