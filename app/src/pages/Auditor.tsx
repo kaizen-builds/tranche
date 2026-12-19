@@ -48,10 +48,19 @@ export function Auditor({ query }: { query: URLSearchParams }) {
   const [round, setRoundState] = useState(fromUrl.round);
   const [ignored] = useState(fromUrl.bad);
   // Back, forward or an edited address: follow it.
+  // pushState doesn't tell the app the address changed, so read it straight from the address.
   useEffect(() => {
-    const v = auditorFromQuery(query, first);
-    if (!sameAuditorView(v, { book, round })) { setBookState(v.book); setRoundState(v.round); }
-  }, [query.toString()]);
+    const sync = () => {
+      const h = window.location.hash;
+      if (!h.startsWith("#/auditor")) return;
+      const v = auditorFromQuery(new URLSearchParams(h.split("?")[1] ?? ""), first);
+      setBookState(v.book);
+      setRoundState(v.round);
+    };
+    window.addEventListener("popstate", sync);
+    window.addEventListener("hashchange", sync);
+    return () => { window.removeEventListener("popstate", sync); window.removeEventListener("hashchange", sync); };
+  }, []);
   // Typing updates the address in place; a preset is a new history entry, so back returns to the last book.
   const show = (b: string, r: string, push: boolean) => {
     setBookState(b);
