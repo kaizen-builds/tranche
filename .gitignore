@@ -10,3 +10,4 @@ circuits/build/tmp/
 deployments/runs/local-*
 circuits/build/*_js/
 circuits/build/*.sym
+deployments/local.json

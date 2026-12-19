@@ -10,9 +10,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { Chain, REPO_ROOT, measureTx, type Net, type TxCost } from "@tranche/chain";
+import { Chain, REPO_ROOT, measureTx, type Deployment, type Net, type TxCost } from "@tranche/chain";
 import { clear } from "@tranche/clearing";
-import { keypairFromSeed, toHex, openSealed, commitment, type BoxKeypair } from "@tranche/core";
+import { keypairFromSeed, fromHex, openSealed, commitment, type BoxKeypair } from "@tranche/core";
 import { Settler } from "@tranche/settler";
 import { prepareBid, type Prover } from "./bid.ts";
 
@@ -59,8 +59,21 @@ export interface StoryOptions {
   biddingSecs?: number;
   /** Required in zk mode: generates bid and clearing proofs. */
   prover?: Prover;
-  /** Reuse uploaded wasm (by hash) to save time; uploads when missing. */
   onStep?: (s: StoryStep) => void;
+  /**
+   * Run on an existing deployment instead of deploying fresh contracts.
+   * Needs the deployment's demo secrets (testnet only): see .env.example.
+   */
+  use?: {
+    deployment: Deployment;
+    adminSecret: string;
+    usdcIssuerSecret: string;
+    settlerAccountSecret: string;
+    settlerSeedHex: string;
+    auditorSeedHex: string;
+  };
+  /** Seconds from close to settle_by. Long by default so the evidence round stays in storage through judging. */
+  settleWindowSecs?: number;
 }
 
 export interface StoryRecord {
@@ -110,20 +123,23 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   };
 
   // ---------------------------------------------------------------- actors
-  const issuer = Keypair.random(); // Lagoon Treasury Fund (also tTBILL admin)
-  const usdcIssuer = Keypair.random(); // demo USDC issuer
-  const settlerAcct = Keypair.random(); // pays fees for finalize/settle
+  const u = opts.use;
+  const issuer = Keypair.random(); // Lagoon Treasury Fund: a fresh account every run
+  const admin = u ? Keypair.fromSecret(u.adminSecret) : issuer; // tTBILL admin
+  const usdcIssuer = u ? Keypair.fromSecret(u.usdcIssuerSecret) : Keypair.random();
+  const settlerAcct = u ? Keypair.fromSecret(u.settlerAccountSecret) : Keypair.random();
   const bidders = STORY_BIDS.map(() => Keypair.random());
   const intruder = Keypair.random();
-  const settlerBox: BoxKeypair = await keypairFromSeed(randomBytes(32));
-  const auditorBox: BoxKeypair = await keypairFromSeed(randomBytes(32));
+  const settlerBox: BoxKeypair = await keypairFromSeed(u ? fromHex(u.settlerSeedHex) : randomBytes(32));
+  const auditorBox: BoxKeypair = await keypairFromSeed(u ? fromHex(u.auditorSeedHex) : randomBytes(32));
 
-  const funded = await chain.fundMany(issuer, [usdcIssuer, settlerAcct, intruder, ...bidders], "100");
-  step({ step: "created 12 fresh accounts (one friendbot call + one createAccount transaction)", tx: funded ?? undefined });
+  const newAccounts = u ? [intruder, ...bidders] : [usdcIssuer, settlerAcct, intruder, ...bidders];
+  const funded = await chain.fundMany(issuer, newAccounts, "100");
+  step({ step: `created ${newAccounts.length + 1} fresh accounts (one friendbot call + one createAccount transaction)`, tx: funded ?? undefined });
 
   // ---------------------------------------------------------------- assets
   const usdcAsset = new Asset("USDC", usdcIssuer.publicKey());
-  const usdcId = await chain.deploySac(usdcIssuer, usdcAsset);
+  const usdcId = u ? u.deployment.contracts.usdc : await chain.deploySac(usdcIssuer, usdcAsset);
   await Promise.all([
     ...[...bidders, intruder].map((b) => chain.trustAndPay(usdcIssuer, b, usdcAsset, "1000")),
     // The issuer needs a USDC trustline to receive the proceeds at settlement.
@@ -131,44 +147,57 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   ]);
   step({ step: "issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor", detail: usdcId });
 
-  const hashes: Record<string, string> = {};
-  for (const [k, p] of Object.entries(WASM)) {
-    if (opts.mode === "reveal" && k.startsWith("verifier")) continue;
-    hashes[k] = await chain.uploadWasm(issuer, wasm(p));
+  let tbillId: string;
+  let vbid: string;
+  let vclear: string;
+  let bookId: string;
+  if (u) {
+    ({ tTBILL: tbillId, tranche_book: bookId } = u.deployment.contracts);
+    vbid = u.deployment.contracts.verifier_bid!;
+    vclear = u.deployment.contracts.verifier_clear!;
+    step({ step: "using the deployed contracts", detail: `tranche_book ${bookId}` });
+  } else {
+    const hashes: Record<string, string> = {};
+    for (const [k, p] of Object.entries(WASM)) {
+      if (opts.mode === "reveal" && k.startsWith("verifier")) continue;
+      hashes[k] = await chain.uploadWasm(issuer, wasm(p));
+    }
+    const tbill = await chain.deploy(issuer, hashes.mock_rwa, { admin: issuer.publicKey(), name: "Lagoon T-Bill", symbol: "tTBILL" });
+    tbillId = tbill.contractId;
+    step({ step: "deployed tTBILL (OpenZeppelin fungible token)", detail: tbillId, tx: tbill.hash });
+    vbid = issuer.publicKey();
+    vclear = issuer.publicKey();
+    if (opts.mode === "zk") {
+      vbid = (await chain.deploy(issuer, hashes.verifier_bid, null)).contractId;
+      vclear = (await chain.deploy(issuer, hashes.verifier_clear, null)).contractId;
+      step({ step: "deployed Groth16 verifiers (bid validity, clearing)", detail: `${vbid} / ${vclear}` });
+    }
+    const book = await chain.deploy(issuer, hashes.tranche_book, {
+      admin: issuer.publicKey(),
+      verifier_bid: vbid,
+      verifier_clear: vclear,
+      usdc: usdcId,
+      settler_pubkey: Buffer.from(settlerBox.publicKey),
+      auditor_pubkey: Buffer.from(auditorBox.publicKey),
+    });
+    bookId = book.contractId;
+    step({ step: "deployed tranche_book", detail: bookId, tx: book.hash });
   }
-  const tbill = await chain.deploy(issuer, hashes.mock_rwa, { admin: issuer.publicKey(), name: "Lagoon T-Bill", symbol: "tTBILL" });
-  const tbillIssuer = await chain.client(tbill.contractId, issuer);
-  await (await (tbillIssuer as any).mint({ to: issuer.publicKey(), amount: STORY_SUPPLY * UNIT })).signAndSend();
-  step({ step: "deployed tTBILL (OpenZeppelin fungible token) and minted 1,000 to the issuer", detail: tbill.contractId, tx: tbill.hash });
-
-  let vbid = issuer.publicKey();
-  let vclear = issuer.publicKey();
-  if (opts.mode === "zk") {
-    vbid = (await chain.deploy(issuer, hashes.verifier_bid, null)).contractId;
-    vclear = (await chain.deploy(issuer, hashes.verifier_clear, null)).contractId;
-    step({ step: "deployed Groth16 verifiers (bid validity, clearing)", detail: `${vbid} / ${vclear}` });
-  }
-  const book = await chain.deploy(issuer, hashes.tranche_book, {
-    admin: issuer.publicKey(),
-    verifier_bid: vbid,
-    verifier_clear: vclear,
-    usdc: usdcId,
-    settler_pubkey: Buffer.from(settlerBox.publicKey),
-    auditor_pubkey: Buffer.from(auditorBox.publicKey),
-  });
-  step({ step: "deployed tranche_book", detail: book.contractId, tx: book.hash });
+  const tbillAdmin = await chain.client(tbillId, admin);
+  const minted = await (await (tbillAdmin as any).mint({ to: issuer.publicKey(), amount: STORY_SUPPLY * UNIT })).signAndSend();
+  step({ step: "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund", tx: minted.sendTransactionResponse.hash });
 
   // ---------------------------------------------------------------- round
-  const asIssuer = await chain.client(book.contractId, issuer);
+  const asIssuer = await chain.client(bookId, issuer);
   const startLedger = (await chain.server.getLatestLedger()).sequence;
   const now = Math.floor(Date.now() / 1000);
   const closeAt = now + (opts.biddingSecs ?? 40);
   const revealUntil = closeAt + 600;
-  const settleBy = revealUntil + 3600;
+  const settleBy = closeAt + (opts.settleWindowSecs ?? 40 * 86_400);
   const created = await (
     await (asIssuer as any).create_round({
       issuer: issuer.publicKey(),
-      asset: tbill.contractId,
+      asset: tbillId,
       supply: STORY_SUPPLY,
       reserve: STORY_RESERVE,
       close_at: BigInt(closeAt),
@@ -190,7 +219,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   // The unapproved wallet is refused (simulation fails with NotEligible = #1).
   try {
     const p = await bidOf(intruder, usd("1.05"), 100n);
-    const c = await chain.client(book.contractId, intruder);
+    const c = await chain.client(bookId, intruder);
     await (await (c as any).submit_bid({ round: roundId, bidder: intruder.publicKey(), ...p.args })).signAndSend();
     check("unapproved wallet is refused", false, "bid was accepted");
   } catch (e) {
@@ -203,7 +232,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const prepared = await Promise.all(STORY_BIDS.map((s, i) => bidOf(bidders[i], s.price, s.qty)));
   const placed = [];
   for (const [i, p] of prepared.entries()) {
-    const c = await chain.client(book.contractId, bidders[i]);
+    const c = await chain.client(bookId, bidders[i]);
     const sent = await (await (c as any).submit_bid({ round: roundId, bidder: bidders[i].publicKey(), ...p.args })).signAndSend();
     placed.push({ ...p, slot: Number(sent.result), tx: sent.sendTransactionResponse.hash as string });
   }
@@ -217,7 +246,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   }
 
   // ---------------------------------------------------------------- settle
-  const settler = new Settler(chain, book.contractId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }));
+  const settler = new Settler(chain, bookId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }));
   let fin;
   let proveMs: number | undefined;
   if (opts.mode === "zk") {
@@ -244,7 +273,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   check("allocations are 300/250/300/150/0/0/0/0", res.alloc.map(String).join() === expected.alloc.map(String).join());
 
   const usdcR = await chain.reader(usdcId, settlerAcct.publicKey());
-  const tbillR = await chain.reader(tbill.contractId, settlerAcct.publicKey());
+  const tbillR = await chain.reader(tbillId, settlerAcct.publicKey());
   const bal = async (c: any, who: string) => BigInt((await c.balance({ id: who, account: who })).result);
   check("issuer received exactly 990 USDC", (await bal(usdcR, issuer.publicKey())) === 990n * UNIT);
   let exact = true;
@@ -255,7 +284,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     if (gotT !== want * UNIT || gotU !== 1000n * UNIT - want * expected.clearingPrice) exact = false;
   }
   check("every investor holds their allocation and paid exactly 0.99/unit (escrow change refunded)", exact);
-  check("book holds no leftover USDC or tTBILL", (await bal(usdcR, book.contractId)) === 0n && (await bal(tbillR, book.contractId)) === 0n);
+  check("book holds no leftover USDC or tTBILL", (await bal(usdcR, bookId)) === 0n && (await bal(tbillR, bookId)) === 0n);
 
   // Auditor: decrypt one bid with the auditor key and check it against chain.
   const { bids: collected } = await settler.collect(roundId, startLedger);
@@ -277,7 +306,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     startedAt: new Date(t0).toISOString(),
     finishedAt: new Date().toISOString(),
     seconds: Math.round((Date.now() - t0) / 1000),
-    contracts: { tranche_book: book.contractId, tTBILL: tbill.contractId, usdc: usdcId, verifier_bid: vbid, verifier_clear: vclear },
+    contracts: { tranche_book: bookId, tTBILL: tbillId, usdc: usdcId, verifier_bid: vbid, verifier_clear: vclear },
     roundId,
     accounts: { issuer: issuer.publicKey(), settler: settlerAcct.publicKey(), intruder: intruder.publicKey(), ...Object.fromEntries(bidders.map((b, i) => [`investor_${STORY_BIDS[i].name}`, b.publicKey()])) },
     clearingPrice: String(res.clearing_price),

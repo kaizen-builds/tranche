@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   Address,
+  SorobanDataBuilder,
   Asset,
   BASE_FEE,
   Keypair,
@@ -105,6 +106,36 @@ export class Chain {
     const sent = await tx.signAndSend();
     const client = sent.result as contract.Client;
     return { contractId: client.options.contractId, hash: sent.sendTransactionResponse?.hash ?? "" };
+  }
+
+  /**
+   * Extend the TTL of contract code and instances to the network maximum, so a
+   * deployment stays readable (no archival/restore) for months.
+   */
+  async extendContractTtl(source: Keypair, contractIds: string[], wasmHashes: string[]): Promise<string> {
+    const keys = [
+      ...wasmHashes.map((h) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, "hex") }))),
+      ...contractIds.map((id) =>
+        xdr.LedgerKey.contractData(
+          new xdr.LedgerKeyContractData({
+            contract: new Address(id).toScAddress(),
+            key: xdr.ScVal.scvLedgerKeyContractInstance(),
+            durability: xdr.ContractDataDurability.persistent,
+          }),
+        ),
+      ),
+    ];
+    const account = await this.server.getAccount(source.publicKey());
+    // Ask for far more than allowed; the network caps it at max_entry_ttl.
+    const extendTo = 3_000_000;
+    const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
+      .addOperation(Operation.extendFootprintTtl({ extendTo }))
+      .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
+      .setTimeout(60)
+      .build();
+    const prepared = await this.server.prepareTransaction(raw);
+    prepared.sign(source);
+    return this.submit(prepared as Transaction);
   }
 
   signerOptions(kp: Keypair) {

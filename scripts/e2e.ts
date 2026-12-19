@@ -6,17 +6,24 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadNet, REPO_ROOT } from "@tranche/chain";
 import { runStory } from "@tranche/demo";
+import { existsSync } from "node:fs";
+import { deploymentPath } from "@tranche/chain";
+import { useDeployment } from "./story-args.ts";
 
-const { values } = parseArgs({ options: { mode: { type: "string", default: "zk" }, "bidding-secs": { type: "string" } } });
+const { values } = parseArgs({ options: { mode: { type: "string", default: "zk" }, "bidding-secs": { type: "string" }, fresh: { type: "boolean", default: false } } });
 const mode = values.mode as "zk" | "reveal";
 const net = loadNet();
 let prover;
 if (mode === "zk") prover = (await import("@tranche/settler/prover")).nodeProver();
 
 console.log(`Tranche e2e on ${net.name} (${mode} mode)\n`);
+// Default: run on the canonical deployment when it exists; --fresh deploys new contracts.
+const use = !values.fresh && existsSync(deploymentPath(net.name)) ? useDeployment(net.name) : undefined;
+console.log(use ? `using deployments/${net.name}.json` : "deploying fresh contracts for this run");
 const rec = await runStory({
   net,
   mode,
+  use,
   prover,
   biddingSecs: values["bidding-secs"] ? Number(values["bidding-secs"]) : undefined,
   onStep: (s) => console.log(`${s.ok === undefined ? "•" : s.ok ? "✓" : "✗"} ${s.step}${s.detail ? `  [${s.detail}]` : ""}${s.link ? `\n    ${s.link}` : s.tx ? `  tx ${s.tx}` : ""}`),
