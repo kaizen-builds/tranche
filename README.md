@@ -3,7 +3,7 @@
 [![CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml)
 [![testnet](https://img.shields.io/badge/Stellar%20testnet-live-1d4ed8)](https://tranche-pi.vercel.app)
 [![evidence](https://img.shields.io/badge/npm%20run%20verify-19%2F19%20checks-0f7b4f)](#check-it-yourself)
-[![tests](https://img.shields.io/badge/tests-79%20passing-0f7b4f)](#tests)
+[![tests](https://img.shields.io/badge/tests-82%20passing-0f7b4f)](#tests)
 [![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
 
 **Sell a slice of a tokenized asset to many approved investors at one fair price, without anyone seeing
@@ -31,8 +31,8 @@ honest view of what we haven't proven yet.
 | Where | What you see |
 |---|---|
 | [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
-| [Public round](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
-| Auditor | The judge run's result card opens it with that run's throwaway key (handed over inside your tab, never in a link). It decrypts every bid and matches each to its on-chain commitment. |
+| [Public round](https://tranche-pi.vercel.app/#/round) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
+| [Auditor](https://tranche-pi.vercel.app/#/auditor) | Works with no setup: it opens a public demo book whose auditor key is published on purpose, decrypts all 8 bids and matches each to its on-chain commitment. After a judge run it opens that run's book instead. Each key opens only its own book; the main book's key stays private. Rounds older than RPC's 7-day event window are read from Horizon. |
 | [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
 
 The site is static and holds no keys. Every key is generated in your browser, for testnet only.
@@ -53,7 +53,7 @@ npm run test:tamper   # a real Groth16 proof verifies on testnet; one flipped pu
 npm run e2e -- --fresh  # the whole story on testnet with fresh contracts, about 2 minutes (needs only friendbot)
 ```
 
-Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved outputs, with date and commit: [evidence/verify-output.txt](evidence/verify-output.txt) and a fresh end-to-end run, [evidence/e2e-testnet-fresh.txt](evidence/e2e-testnet-fresh.txt) (10/10 checks in 132 s, every tx linked).
+Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved outputs, with date and commit: [evidence/verify-output.txt](evidence/verify-output.txt) and a fresh end-to-end run, [evidence/e2e-testnet-fresh.txt](evidence/e2e-testnet-fresh.txt) (10/10 checks in 135 s, every tx linked).
 
 ## Tests
 
@@ -61,7 +61,7 @@ Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved output
 
 | Suite | Count | What |
 |---|---|---|
-| TypeScript (`npm run test:js`) | 36 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging |
+| TypeScript (`npm run test:js`) | 39 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging, the Horizon fallback, form checks |
 | Circuits (`npm run test:circuits`) | 10 | valid bids prove; invalid bids, wrong ciphertexts, wrong keys, tampered clearing and skipped tie order can't be proven |
 | Rust (`npm run test:rust`) | 33 | contract rules (eligibility, close, duplicate, full, refunds, claim, cancel, TTL), public-input wiring, real proofs on the verifier |
 
@@ -184,8 +184,10 @@ are present, and otherwise deploys fresh contracts. Env var names are in [.env.e
   the settler too needs MPC or threshold decryption; that is future work.
 - **Settler liveness:** if the settler never finalizes, `cancel_expired` refunds everyone after
   `settle_by`, but the round doesn't clear.
-- **The judge run's auditor key is demo grade:** a throwaway key made in your tab and handed to the
-  auditor page through sessionStorage. A real auditor keeps the key offline.
+- **Auditor keys on the site are demo grade:** the judge run's throwaway key is saved in your
+  browser's localStorage with the run, and the public demo book's key is published on purpose
+  (`deployments/runs/testnet-audit-demo.json`). Neither opens the main book. A real auditor keeps the
+  key offline.
 - **The encryption scheme** (Baby Jubjub ECDH + Poseidon keystream) is the standard in-circuit pattern
   but hasn't been reviewed externally. See [docs/threat-model.md](docs/threat-model.md).
 - Local trusted setup ([circuits/setup.sh](circuits/setup.sh)). **Production needs a public ceremony.**

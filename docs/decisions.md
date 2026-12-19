@@ -165,3 +165,25 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   with date and commit. Added `SECURITY.md`.
 - **Market figure** updated to Stellar's Q3 2026 number ($4.12B on Sep 30). We still have no named
   issuer, pilot or user quote, and the page says so.
+
+## Fourth review: the auditor path and stale state
+
+- **A public demo book for the auditor.** The auditor view was the headline trust feature, but from
+  the nav it had no key for any book. Now `deployments/runs/testnet-audit-demo.json` publishes the
+  auditor key of one throwaway book from a fresh e2e run, on purpose, so the page opens 8 bids with
+  no setup. The canonical book's key is still private, and the page says so if you type that book.
+- **The key follows the book.** The auditor page lists the books this browser can open (your judge
+  run, your desk, the demo book) and fills in the matching key. A key never sits next to a book it
+  can't open.
+- **Saved judge runs.** A finished run is kept in localStorage, so the result card and the auditor
+  handoff survive leaving the page. This moves the run's throwaway key from sessionStorage to
+  localStorage: still testnet only, still never in a link.
+- **Horizon fallback.** RPC keeps events for about 7 days, which would break the auditor before
+  judging ends. When events are gone, the page reads each bid from its bidder's own `submit_bid`
+  transaction on Horizon. Bidder addresses come from contract storage, so nothing off-chain is
+  needed. Tested against a real transaction fixture.
+- **Stale state.** Desks made before the current deployment are dropped. A round past its close time
+  shows "Bidding closed", not "Open". The balance and allowlist load on their own. "Latest round"
+  is read from the chain or your last run, not hard-coded.
+- **Wording:** the run has 8 investors; the ninth sealed bid is the unapproved wallet's, made to be
+  refused.

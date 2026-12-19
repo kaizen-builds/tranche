@@ -1,4 +1,4 @@
-# npm run e2e -- --fresh (new contracts and accounts on Stellar testnet), 2026-12-19T12:46Z, commit 9640371
+# npm run e2e -- --fresh (new contracts and accounts on Stellar testnet), 2026-12-19T17:03Z, commit 52c1bf8
 
 > e2e
 > node scripts/e2e.ts --mode zk --fresh
@@ -7,49 +7,49 @@ Tranche e2e on testnet (zk mode)
 
 deploying fresh contracts for this run
 • created 12 fresh accounts (one friendbot call + one createAccount transaction)
-    https://stellar.expert/explorer/testnet/tx/69c7f97ce29d6a9ec9a31156b87108d197e71ffadeb2a3a338e97bab80538629
+    https://stellar.expert/explorer/testnet/tx/3d9d74183ab22320bc689b18731c9417c6afa0fa8746e79c98f17c9fd6db8dfe
 • 8 investors seal their bids: encrypt to settler + auditor, Groth16 proof that each bid is valid and its encryption is honest
-• issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor  [CDAR45MJ7FTEXTTFODCEBHMBEI5WL55P5Z6RWC4IMQNTGBYBCXYAIH5P]
-• deployed tTBILL (OpenZeppelin fungible token)  [CDQUC2WEY52Q2RLS72S5GPT623CGNAZN2SDOASGC5UD2GK7OT7UMSTN3]
-    https://stellar.expert/explorer/testnet/tx/f2cbfc990b7d1bd89db4872cacaaa6dfc543a082177541034110e43e79610dca
-• deployed Groth16 verifiers (bid validity, clearing)  [CD6HOKTDO7HDHEPMEJJRBRIZ2YYAR2KX5SBJMMG2WCNSJOCDSFUTEX3P / CB522RXGO5QOPQLVHICXNQEDRTAR3S23SJJMPSILL5EYCMZ2YOQ5YALG]
+• issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor  [CBFUE7KW5OGMLV5TSTRM52VG3JAWDATMWONZWKYNBSLVUUFAPTEOZQJG]
+• deployed tTBILL (OpenZeppelin fungible token)  [CDDYJJPO2XTSJ6L37VN3UDAV2LTD7FV7DW47MZ2GS5AWJKEJ635JMFXS]
+    https://stellar.expert/explorer/testnet/tx/5aa03c9d000ab7d0befe608698bae6ce0ce1d92ef8b46cd5bf73ca979232ebbe
+• deployed Groth16 verifiers (bid validity, clearing)  [CBZPI7NKII2KPZDYGIER5L7IEPXMJFLTWKKUK3YLXCPUOGF72TAWVTR5 / CB76DHVOLMWNLD36MJR6HLKSJRUM2ZBWCNSHFOWLY5CC7DK65NTPQKFF]
 • minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund
-    https://stellar.expert/explorer/testnet/tx/1bffb808b4fbda6c982073f4507cfbc894877f8255d088364d735905fa90b02d
-• deployed tranche_book  [CCGXRL6OVYK4K52TXFHZZMLCNDHUMUMN4D47AQD7QEBHPDCPO234JZGD]
-    https://stellar.expert/explorer/testnet/tx/14602fe57f6873ba793c44cf05cff831cc3e7d6a27d252b2954a504503a5734e
-• all 9 bids sealed and proven in 6.0 s (while the contracts deployed)
+    https://stellar.expert/explorer/testnet/tx/ade87bd47718df664dae389e7621915070fb722c2966183632a32126232d7037
+• deployed tranche_book  [CA36PE7KV324TV4PGMCUPGRXADFKPCLHFAVK74QBACMRMLKDVG5KFA76]
+    https://stellar.expert/explorer/testnet/tx/de1bdbee5e777127dc66db101aa3dcb11872e7f056cee96eb592bd73e33cf30c
+• 8 investor bids sealed and proven in 6.2 s, plus 1 from an unapproved wallet to test the allowlist (while the contracts deployed)
 • issuer opened round 1: 1,000 tTBILL, reserve 0.95 USDC, zk mode; supply escrowed
-    https://stellar.expert/explorer/testnet/tx/56a3327cae8f8c2a3d13ed5d38682595149e1f677a5fed6f1c4123bdd3a429f5
+    https://stellar.expert/explorer/testnet/tx/d3c91b5968f7f04a6fa75fd4cbd431f88bf0c91b0ce9e4d00341f1ec428ff834
 • issuer approved 8 investors (allowlist)
-    https://stellar.expert/explorer/testnet/tx/7c9371a97a2cd60d88cbd33741690f384cf3f5c0a09366ae6714e6ea561c1fbd
+    https://stellar.expert/explorer/testnet/tx/090b0bcbdc2f4249ca82236605b3b55091e60a0e89737fbee47d0363ea256697
 ✓ check: unapproved wallet is refused  [NotEligible (#1)]
 • investor A placed a sealed bid (slot 0); escrow 350 USDC
-    https://stellar.expert/explorer/testnet/tx/a9f48122595d5e557c4f7fd03a8ddf96c59ea35b00916d8b4752663c684b2ce3
+    https://stellar.expert/explorer/testnet/tx/896bce74663bc1f96aeb2bb03b8135f3a0ff15af6e0790916a10718f48e9d205
 • investor B placed a sealed bid (slot 1); escrow 300 USDC
-    https://stellar.expert/explorer/testnet/tx/31881fbc8c700aa7af0cba5b04881f01819e08e2d1dbfcfb8b51e97397a7e57d
+    https://stellar.expert/explorer/testnet/tx/5012a040d990191b44b493e35ad45e152b48c5d31a6c8e77ad519a79019687df
 • investor C placed a sealed bid (slot 2); escrow 300 USDC
-    https://stellar.expert/explorer/testnet/tx/9b23c88f9392f003a8905a36ecd0e50dc241c07d6386b8fc99c446ab51c2aa36
+    https://stellar.expert/explorer/testnet/tx/5cb767ec91518f57a2f1eb1edc0857ee88001de86e11e2122aa4b5b7e29b71ee
 • investor D placed a sealed bid (slot 3); escrow 400 USDC
-    https://stellar.expert/explorer/testnet/tx/56cdaa3c8d4fdce89b7e04ccba2f400a65acb2a1e84183354bca4138df4b02b7
+    https://stellar.expert/explorer/testnet/tx/cd7a91cd8386862e11c4d1d8449a7547714aff55d06c926728cee5b58e55f2b2
 • investor E placed a sealed bid (slot 4); escrow 200 USDC
-    https://stellar.expert/explorer/testnet/tx/a5214d5f89734f19fe0f46de60262197de703f79b50e4f3d623ae21ec7c48f98
+    https://stellar.expert/explorer/testnet/tx/a1646b665eafd5640447351a71c50543e62f24fabc3dee1ced5836366caec561
 • investor F placed a sealed bid (slot 5); escrow 500 USDC
-    https://stellar.expert/explorer/testnet/tx/a505bac4a6341f6f29fcd1144cce4609f399d2c9eb0861a8e27a3ffcfd59a4a4
+    https://stellar.expert/explorer/testnet/tx/d91711d55fb15f56b06f582a5d936484efd2ba2919d07270186ef1ecb3755b0f
 • investor G placed a sealed bid (slot 6); escrow 100 USDC
-    https://stellar.expert/explorer/testnet/tx/0f74a27b6fb822507caa56502ce2a2eda80a7d947f8201a49ad0345bfac8077b
+    https://stellar.expert/explorer/testnet/tx/1bdbaca39de8e2a6d627f6d381c7270fe75f842d85c8dbc2203d10bccc0e6aba
 • investor H placed a sealed bid (slot 7); escrow 300 USDC
-    https://stellar.expert/explorer/testnet/tx/6e93ccb66e4d36d24f96e6159be45d6a15e3cb5687b4324a22577479e14e57cb
+    https://stellar.expert/explorer/testnet/tx/58c27937c2e926b8c79167773c002c89b805eba150c944e92b6af16226abfa0a
 ✓ check: a second bid from the same investor is refused  [DuplicateBid (#5)]
-• waiting 29s for the round to close
+• waiting 32s for the round to close
 ✓ check: a bid after close is refused  [RoundClosed (#2)]
-• settler: clearing proof generated in 581 ms
+• settler: clearing proof generated in 488 ms
 ✓ check: a tampered allocation with a valid proof is refused on the ledger  [tx FAILED, BadProof (#6), round still open]
 • the cheat transaction is on testnet as FAILED
-    https://stellar.expert/explorer/testnet/tx/4bee2ac88e5425b1abb562e0ed48f9294a56046988a98642ec5b71f8e23e5d4a
+    https://stellar.expert/explorer/testnet/tx/db30498d306c4c1c4fab52c959b6cc14112f572867eff20893eecb6bafd411ce
 • settler finalized: clearing price 0.99 USDC
-    https://stellar.expert/explorer/testnet/tx/3366a499b9f646d961ff7206d5a461748f1f1c9d5ad0c843b47e938949f9ca4f
+    https://stellar.expert/explorer/testnet/tx/6e8ad222a37205401158c7acd91c7c1f3e2a67f178224627debe023f0956c184
 • settled: issuer received 990 USDC
-    https://stellar.expert/explorer/testnet/tx/f866d8a7960bc6e810461777235d9a572b9123c8001bb6c8a8be94bdd1de89b5
+    https://stellar.expert/explorer/testnet/tx/d1b65c843fa8abc0505b9ab0b9f0c8a18fdedfb90435b637b67956758ac77b4d
 ✓ check: clearing price is 0.99
 ✓ check: allocations are 300/250/300/150/0/0/0/0
 ✓ check: issuer received exactly 990 USDC
@@ -58,10 +58,10 @@ deploying fresh contracts for this run
 ✓ check: auditor opened bid D and it matches its on-chain commitment  [price 0.99, qty 400]
 
 On-chain cost per call (max over the run):
-  create_round     cpu    1,928,611  write   1472 B  fee 0.3027 XLM
-  set_eligible     cpu    1,510,173  write   1152 B  fee 0.5103 XLM
-  submit_bid       cpu   36,104,232  write   1504 B  fee 0.3305 XLM
-  finalize         cpu   39,554,132  write    932 B  fee 0.1646 XLM
-  settle           cpu    6,382,000  write   6184 B  fee 0.0762 XLM
+  create_round     cpu    1,928,611  write   1472 B  fee 0.3139 XLM
+  set_eligible     cpu    1,497,400  write   1152 B  fee 0.5292 XLM
+  submit_bid       cpu   36,104,016  write   1504 B  fee 0.3427 XLM
+  finalize         cpu   39,559,457  write    932 B  fee 0.1705 XLM
+  settle           cpu    6,375,223  write   6184 B  fee 0.0787 XLM
 
-10 checks passed, 0 failed, in 132s
+10 checks passed, 0 failed, in 135s
