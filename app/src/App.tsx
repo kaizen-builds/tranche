@@ -32,7 +32,7 @@ export function go(to: string) {
 
 const NAV = [
   ["run", "Run a round"],
-  ["round", "Public round"],
+  ["round", "Showcase round"],
   ["issuer", "Issuer"],
   ["invest", "Investor"],
   ["auditor", "Auditor"],

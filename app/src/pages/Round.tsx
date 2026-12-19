@@ -4,6 +4,8 @@ import { usdc, hex, timeLeft } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, PageHead, Stats, Empty } from "../ui.tsx";
 import { Eye, Lock } from "../icons.tsx";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
+import { AUDIT_DEMO, loadLastRun } from "../lib/lastRun.ts";
+import { loadSandbox } from "../lib/sandbox-data.ts";
 
 export function Round({ book, id }: { book?: string; id: number }) {
   const [data, setData] = useState<{ round: RoundView; bids: (BidView | null)[]; result: ResultView | null } | null>(null);
@@ -64,13 +66,19 @@ export function Round({ book, id }: { book?: string; id: number }) {
   const { round, bids, result } = data;
   const label = statusLabel(round);
   const closed = Number(round.close_at) <= Date.now() / 1000;
+  const whose =
+    book === DEPLOYMENT.contracts.tranche_book ? "Showcase book: the project's main testnet book"
+      : book === loadLastRun()?.rec.contracts.tranche_book ? "Your judge run's own book"
+        : book === loadSandbox()?.book ? "Your issuer desk's book"
+          : book === AUDIT_DEMO.book ? "Public demo book"
+            : "A Tranche book on testnet";
   const max = result ? result.alloc.reduce((a, x) => (x > a ? x : a), 1n) : 1n;
 
   return (
     <>
       <PageHead
         n="Public round"
-        label="Everything anyone can see on-chain"
+        label={whose}
         title={<>Round {round.id} <Badge tone={label.tone}>{label.text}</Badge></>}
       >
         {round.mode === 0
@@ -79,7 +87,7 @@ export function Round({ book, id }: { book?: string; id: number }) {
       </PageHead>
 
       <section className="meta" data-reveal>
-        <span><i>Book</i> <Addr id={book} /></span>
+        <span><i>Book</i> <Addr id={book} /> <small className="dim">{whose}</small></span>
         <span><i>Issuer</i> <Addr id={round.issuer} /></span>
         <span><i>Asset</i> <Addr id={round.asset} /></span>
         <span><i>Mode</i> {MODE[round.mode]}</span>
