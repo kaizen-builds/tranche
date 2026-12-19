@@ -3,7 +3,7 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { chain } from "../lib/rpc.ts";
 import { addDemoInvestors, loadSandbox, resetSandbox, sandboxSettler, saveSandbox, setupSandbox, type Sandbox } from "../lib/sandbox.ts";
 import { loadRound, STATUS, type ResultView, type RoundView } from "../lib/book.ts";
-import { parseUsd, timeLeft, usdc } from "../lib/format.ts";
+import { parseUsd, roundInputProblem, timeLeft, usdc } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
 import { Coins, Doc, Shield, Users, Check } from "../icons.tsx";
 
@@ -93,6 +93,7 @@ function NewRound({ sb, setSb, busy, act }: { sb: Sandbox; setSb: (s: Sandbox) =
   const [reserve, setReserve] = useState("0.95");
   const [mins, setMins] = useState("5");
   const [done, setDone] = useState<string | null>(null);
+  const problem = roundInputProblem(supply, reserve, mins);
   return (
     <div className="card">
       <p className="eyebrow"><span>01</span> New round</p>
@@ -101,15 +102,17 @@ function NewRound({ sb, setSb, busy, act }: { sb: Sandbox; setSb: (s: Sandbox) =
         <label>Units on offer<input value={supply} onChange={(e) => setSupply(e.target.value)} /></label>
         <label>Reserve price (USDC)<input value={reserve} onChange={(e) => setReserve(e.target.value)} /></label>
         <label>Bidding window (minutes)<input value={mins} onChange={(e) => setMins(e.target.value)} /></label>
+        {problem && <p className="blocked">{problem}</p>}
         <button
           className="primary"
-          disabled={busy}
+          disabled={busy || problem !== null}
           onClick={() =>
             act(async () => {
+              if (roundInputProblem(supply, reserve, mins)) return;
               const issuer = Keypair.fromSecret(sb.issuerSecret);
               const book: any = await chain.client(sb.book, issuer);
               const startLedger = (await chain.server.getLatestLedger()).sequence;
-              const closeAt = Math.floor(Date.now() / 1000) + Math.max(1, Number(mins)) * 60;
+              const closeAt = Math.floor(Date.now() / 1000) + Number(mins) * 60;
               const sent = await (
                 await book.create_round({
                   issuer: issuer.publicKey(),

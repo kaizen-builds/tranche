@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseUsd, usdc, short, timeLeft, hex } from "../src/lib/format.ts";
+import { parseUsd, usdc, short, timeLeft, hex, roundInputProblem } from "../src/lib/format.ts";
 
 test("parseUsd reads up to 7 decimals and rejects junk", () => {
   assert.equal(parseUsd("0.99"), 9_900_000n);
@@ -22,4 +22,18 @@ test("short, hex and timeLeft", () => {
   assert.match(timeLeft(now + 90), /^1m 3\ds$/);
   assert.match(timeLeft(now + 2 * 86400 + 3 * 3600 + 5), /^2d 3h$/);
   assert.equal(timeLeft(now - 10), "0m 00s");
+});
+
+test("round form: bad supply, reserve or window is refused with a reason", () => {
+  assert.equal(roundInputProblem("1000", "0.95", "5"), null);
+  assert.match(roundInputProblem("-5", "0.95", "5")!, /Units/);
+  assert.match(roundInputProblem("0", "0.95", "5")!, /Units/);
+  assert.match(roundInputProblem("1.5", "0.95", "5")!, /Units/);
+  assert.match(roundInputProblem("2000000", "0.95", "5")!, /1,000,000/);
+  assert.match(roundInputProblem("1000", "0", "5")!, /above 0/);
+  assert.match(roundInputProblem("1000", "abc", "5")!, /Reserve/);
+  assert.match(roundInputProblem("1000", "-1", "5")!, /Reserve/);
+  assert.match(roundInputProblem("1000", "0.95", "0")!, /window/);
+  assert.match(roundInputProblem("1000", "0.95", "")!, /window/);
+  assert.match(roundInputProblem("1000", "0.95", "99999")!, /7 days/);
 });

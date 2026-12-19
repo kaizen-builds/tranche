@@ -20,3 +20,22 @@ export function timeLeft(t: number): string {
   if (s >= 3600) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
   return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
+
+const MAX_40 = (1n << 40n) - 1n;
+
+/** Checks the issuer's "Open a round" form. Returns a plain-English problem, or null if it is fine. */
+export function roundInputProblem(supply: string, reserve: string, mins: string): string | null {
+  if (!/^\s*\d+\s*$/.test(supply) || BigInt(supply) < 1n) return "Units on offer must be a whole number, at least 1.";
+  if (BigInt(supply) > 1_000_000n) return "Units on offer can't exceed the 1,000,000 tTBILL minted to your desk.";
+  let r: bigint;
+  try {
+    r = parseUsd(reserve);
+  } catch {
+    return "Reserve price must be a number like 0.95.";
+  }
+  if (r <= 0n) return "Reserve price must be above 0.";
+  if (r > MAX_40) return "Reserve price is too large.";
+  if (!/^\s*\d+\s*$/.test(mins) || Number(mins) < 1) return "The bidding window must be a whole number of minutes, at least 1.";
+  if (Number(mins) > 7 * 24 * 60) return "The bidding window can be at most 7 days (10,080 minutes).";
+  return null;
+}
