@@ -605,3 +605,11 @@ details.limits[open] summary::before { content: "– "; }
 .walletpick > .ghost.small { justify-self: start; }
 .walleterr { scroll-margin: 6rem; }
 .scope { margin: -0.5rem 0 1rem; }
+/* nothing sits under the sticky header: its height is measured into --hdr */
+html { scroll-padding-top: calc(var(--hdr, 4rem) + 0.75rem); }
+.runbar { top: calc(var(--hdr, 4.6rem) + 0.5rem); }
+@media (min-width: 601px) and (max-width: 760px) {
+  .top nav { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 0.8rem; overflow: visible; }
+  .top nav .long { display: none; }
+  .top nav .short { display: inline; }
+}

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Home } from "./pages/Home.tsx";
 
 // Every page but Home talks to Stellar and/or proves in the browser: load those (Stellar SDK,
@@ -117,6 +117,17 @@ export function App() {
   }, []);
   const [first] = route.path;
   useReveal(route.path.join("/") + route.query.toString());
+  // The sticky header's real height, so sticky bars and scroll targets sit below it, never under it.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--hdr", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const current = navActive(route.path, {
     main: DEPLOYMENT.contracts.tranche_book,
     run: loadLastRun()?.rec.contracts.tranche_book,
@@ -136,7 +147,7 @@ export function App() {
   }
   return (
     <>
-      <header className="top">
+      <header className="top" ref={headerRef}>
         <a className="brand" href="#/">
           <Logo size={34} />
           <span className="wordmark">
