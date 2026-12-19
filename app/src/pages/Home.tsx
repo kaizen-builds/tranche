@@ -68,21 +68,22 @@ export function Home() {
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01</span> Primary issuance for tokenized assets</p>
+          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01 / 05</span> Primary issuance for tokenized funds and treasuries</p>
           <h1 className="rise" style={{ "--d": 1 } as React.CSSProperties}>
-            Many investors.<br />
-            <em>One fair price.</em>
+            Sell a slice of a real asset to many investors at <em>one fair price.</em>
           </h1>
           <p className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>
-            Sealed bids for a tranche of a real asset. A zero-knowledge proof sets the price and splits the fills, and
-            losing bids are never revealed.
+            Bids are sealed. A zero-knowledge proof sets the clearing price and splits the tranche across several winners.
+            Losing bids are never revealed, and an auditor can still check every one. Payment and delivery settle on
+            Stellar.
           </p>
           <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
-            <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
-            <a className="button ghost big" href={lastRound}>See the last round</a>
+            <button className="primary big" onClick={() => go("/run")}>Run a whole round for me <span className="arrow">→</span></button>
+            <a className="button ghost big" href={lastRound}>See the last round on testnet</a>
           </div>
-          <p className="chips rise" style={{ "--d": 4 } as React.CSSProperties}>
-            <span>Stellar testnet</span><span>Groth16 · Circom</span><span>No wallet needed</span>
+          <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
+            About 2 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            or keys needed.
           </p>
         </div>
         <div className="hero-art">
@@ -105,7 +106,7 @@ export function Home() {
 
       <section className="split" data-reveal>
         <div>
-          <p className="eyebrow"><span>02</span> The book</p>
+          <p className="eyebrow"><span>02 / 05</span> The book</p>
           <h2>1,000 tTBILL, eight sealed bids</h2>
           <p className="lede lede-sm">
             Demand stacks up from the highest price. It meets the tranche at <b>0.99</b>, so A, B and C fill in full, D
@@ -117,7 +118,7 @@ export function Home() {
       </section>
 
       <section>
-        <p className="eyebrow" data-reveal><span>03</span> How it works</p>
+        <p className="eyebrow" data-reveal><span>03 / 05</span> How it works</p>
         <h2 data-reveal>Four steps</h2>
         <ol className="steps">
           {STEPS.map(([t, d], i) => (
@@ -128,7 +129,7 @@ export function Home() {
 
       <section className="diff" data-reveal>
         <div>
-          <p className="eyebrow"><span>04</span> Why it is different</p>
+          <p className="eyebrow"><span>04 / 05</span> Why it is different</p>
           <h2>Most sealed auctions pick one winner.</h2>
         </div>
         <div className="vs">
@@ -140,7 +141,7 @@ export function Home() {
       </section>
 
       <section>
-        <p className="eyebrow" data-reveal><span>05</span> On testnet</p>
+        <p className="eyebrow" data-reveal><span>05 / 05</span> On testnet</p>
         <h2 data-reveal>Every call is real</h2>
         <div className="stats">
           {(["submit_bid", "finalize", "settle"] as const).map((k, i) => (
