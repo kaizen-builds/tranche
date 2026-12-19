@@ -15,47 +15,8 @@ import { chain } from "./rpc.ts";
 import { proveClear } from "./prover.ts";
 import type { Signer } from "./wallet.ts";
 
-const KEY = "tranche.sandbox.v1";
-export const ASSET_UNIT = 10_000_000n;
-
-export interface SandboxRound {
-  id: number;
-  startLedger: number;
-  closeAt: number;
-  supply: string;
-  reserve: string;
-}
-
-export interface Sandbox {
-  createdAt: string;
-  issuerSecret: string;
-  usdcIssuerSecret: string;
-  settlerAccountSecret: string;
-  settlerSeedHex: string;
-  auditorSeedHex: string;
-  book: string;
-  tbill: string;
-  usdc: string;
-  rounds: SandboxRound[];
-  investors: { name: string; secret: string }[];
-}
-
-export function loadSandbox(): Sandbox | null {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Sandbox) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveSandbox(s: Sandbox) {
-  localStorage.setItem(KEY, JSON.stringify(s));
-}
-
-export function resetSandbox() {
-  localStorage.removeItem(KEY);
-}
+export { ASSET_UNIT, loadSandbox, saveSandbox, resetSandbox, type Sandbox, type SandboxRound } from "./sandbox-data.ts";
+import { ASSET_UNIT, saveSandbox, type Sandbox } from "./sandbox-data.ts";
 
 export type Progress = (msg: string) => void;
 
@@ -102,6 +63,7 @@ export async function setupSandbox(progress: Progress): Promise<Sandbox> {
     usdc,
     rounds: [],
     investors: [],
+    verifierBid: DEPLOYMENT.contracts.verifier_bid ?? undefined,
   };
   saveSandbox(s);
   progress("done");
