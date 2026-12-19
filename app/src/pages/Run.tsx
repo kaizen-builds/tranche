@@ -131,7 +131,7 @@ export function Run({ query }: { query: URLSearchParams }) {
       <PageHead n="Judge mode" label="2 min 20 s to 4 min, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
         made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
-        proof sets one fair price and everything settles on-chain, with 10 checks you can click through.
+        proof sets one uniform price that every winner pays, and everything settles on-chain, with 10 checks you can click through.
       </PageHead>
 
       {state === "idle" && (

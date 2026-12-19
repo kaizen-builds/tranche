@@ -321,7 +321,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     const t = await settler.submitTampered(roundId, proven.result, forged, proven.proof);
     const after = await settler.round(roundId);
     const refused = t.status === "FAILED" && after.status === "Open" && simCode === 6;
-    check("a tampered allocation with a valid proof is refused on the ledger", refused, `tx ${t.status}, BadProof (#${simCode}), round still open`);
+    check("the real proof sent with a tampered allocation is refused on the ledger", refused, `tx ${t.status}, BadProof (#${simCode}), round still open`);
     step({ step: "the cheat transaction is on testnet as FAILED", tx: t.hash });
     fin = await settler.submitZk(roundId, proven.result, proven.proof);
   } else {

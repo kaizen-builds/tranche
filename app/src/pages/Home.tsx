@@ -85,8 +85,9 @@ export function Home() {
             Sealed bids. One fair price. <em>Many winners.</em>
           </h1>
           <p className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>
-            Investors bid a price and a quantity, sealed. A zero-knowledge proof sets one clearing price that every
-            winner pays, gives the marginal bid a partial fill, and settles on Stellar. An auditor can open every bid.
+            Investors bid a price and a quantity, sealed. Fair here means one rule for all: every winner pays the same
+            clearing price, set where demand meets supply, and the marginal bid gets a partial fill. A zero-knowledge
+            proof shows the contract that the rule was followed. An auditor can open every bid.
           </p>
           <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
             <button className="primary big" onClick={() => go("/run")}>Run a whole round for me <span className="arrow">→</span></button>

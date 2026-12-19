@@ -16,7 +16,7 @@ export function useDesk() {
       if (!live || !why) return;
       resetSandbox();
       setSb(null);
-      setNotice(`Your saved desk was made with an earlier version of the site and ${why}, so it was cleared. Set up a new one; it takes about 30 seconds.`);
+      setNotice(`Your saved desk was made with an earlier version of the site and ${why}, so it was cleared. Set up a new one; it usually takes 1 to 2 minutes on testnet.`);
     });
     return () => { live = false; };
   }, []);

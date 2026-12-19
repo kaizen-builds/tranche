@@ -39,7 +39,7 @@ export function Issuer() {
     return (
       <>
         <PageHead n="Issuer" label="Lagoon Treasury Fund" title={<>Open your own <em>issuer desk.</em></>}>
-          Your browser sets up a private desk on Stellar testnet in about 30 seconds. Then open a round, approve
+          Your browser sets up a private desk on Stellar testnet in about 1 to 2 minutes; testnet's faucet sets the pace. Then open a round, approve
           investors, and run the settler yourself.
         </PageHead>
         {notice && <p className="restored" role="status">{notice}</p>}

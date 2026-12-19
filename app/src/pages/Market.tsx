@@ -125,7 +125,7 @@ export function Market() {
       <section data-reveal>
         <p className="eyebrow"><span>05</span> Against other Stellar privacy work</p>
         <h2>Different job: allocation, not private holdings.</h2>
-        <p className="lede-sm">QuietBook keeps a sale to known investors private end to end, including balances. Tranche does not claim more privacy. Its focus is the allocation: many bidders, many winners, one proven price and a fair split at the margin.</p>
+        <p className="lede-sm">QuietBook keeps a sale to known investors private end to end, including balances. Tranche does not claim more privacy. Its focus is the allocation: many bidders, many winners, one proven price and a rule-based split at the margin.</p>
         <div className="tablewrap">
           <table className="table compare stack peers">
             <thead><tr>{PEERS[0].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
