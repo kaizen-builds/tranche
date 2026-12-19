@@ -48,7 +48,7 @@ prover can't choose them.
 - Every active commitment opens to a bid, and (p*, alloc) is exactly the published clearing rule
   applied to those bids: uniform price, full fills above p*, ordered partial fill at p*, nothing below.
 - The settler can't skip, add, reorder or misprice a bid. The on-chain tamper check in
-  `npm run e2e` submits a valid proof with one changed allocation and gets `BadProof`.
+  `npm run e2e` submits the real proof with one changed allocation and gets `BadProof`.
 
 **At settlement:** tokens move only per the proven result: p* × alloc to the issuer, the allocation to
 each winner, escrow change back to everyone. `claim` handles failed pushes, and `cancel_expired`
@@ -56,14 +56,17 @@ refunds everyone if nobody finalizes by `settle_by`.
 
 ## What is trusted, and the limits
 
-1. **The settler sees every opening.** It can't change the outcome, but it learns all prices and
+1. **The settler sees every opening.** It can't change the outcome without the clearing proof
+   failing on-chain, assuming the trusted setup (point 4) was honest, but it learns all prices and
    quantities after close. Removing this needs MPC or threshold decryption among several settlers.
    Not built.
 2. **Settler liveness.** If the settler never finalizes, nobody loses funds: after `settle_by`,
    `cancel_expired` returns the escrows and the supply. But the round doesn't clear.
 3. **The auditor key** opens every bid in the book, past and future. Key rotation means deploying a
-   new book. Each judge run on the website makes a throwaway auditor key and puts it in the auditor
-   link; the canonical book's auditor key is never published.
+   new book. Each judge run on the website makes a throwaway auditor key for its own book and keeps
+   it in this browser with the run. The key is never put in a link: any key-like part of an address
+   is stripped on load. The public demo book's key is published on purpose. The canonical book's
+   auditor key is never published.
 4. **Trusted setup.** Both circuits use a local Powers of Tau and a local phase-2 contribution
    (`circuits/setup.sh`). Whoever kept that toxic waste could forge proofs. **Production needs a
    public multi-party ceremony.**
@@ -91,7 +94,7 @@ refunds everyone if nobody finalizes by `settle_by`.
 | Encrypt garbage (or a different bid) to the settler to block clearing | No valid proof (verifiable encryption) |
 | Encrypt to a key other than the book's | The contract supplies the keys as public inputs, so the proof fails |
 | Settler drops a bid or favours one bidder | The clearing proof covers every active commitment; `BadProof` |
-| Settler publishes a valid proof with altered fills | The public inputs are rebuilt by the contract; `BadProof` (tested on-chain) |
+| Settler sends the real proof with altered fills | The public inputs are rebuilt by the contract; `BadProof` (tested on-chain) |
 | Out-of-range field elements (aliasing) | The verifier rejects inputs ≥ r; the contract checks commitments and ciphertexts are canonical |
 | Unapproved wallet bids | `NotEligible` (shown in every demo run) |
 | Second bid from the same address, or a ninth bid | `DuplicateBid` / `Full` |

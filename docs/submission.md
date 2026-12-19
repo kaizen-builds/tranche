@@ -27,7 +27,7 @@ Record the browser at 1280 × 800. Start the run before recording, or cut the wa
 | 0:30 | Run page, press Start | "This runs a whole round on Stellar testnet from this tab. No wallet, no server keys." |
 | 0:45 | Bids sealing, slots locking | "Eight investors seal their bids. Each proof shows the bid is valid and that its encrypted copy for the settler and auditor is honest." |
 | 1:05 | Log: unapproved, duplicate, late bid refused | "An unapproved wallet, a second bid and a late bid are all refused by the contract." |
-| 1:20 | Log: cheat transaction FAILED, open the link | "Here the settler cheats: a real proof with one unit moved. The contract refuses it on the ledger. This failed transaction is on testnet." |
+| 1:20 | Log: cheat transaction FAILED, open the link | "Here the settler cheats: it sends the real proof with one unit moved. The proof no longer matches, so the contract refuses it. This failed transaction is on testnet." |
 | 1:40 | Price card and filled slots | "The honest proof clears at 0.99. A, B and C fill in full, D gets a partial 150. Everyone pays 0.99. The issuer gets 990 USDC." |
 | 2:00 | Result card, 10 of 10 | "Ten independent checks, all linked." |
 | 2:10 | Auditor page, Decrypt and check | "The auditor opens every bid and each one matches its on-chain commitment. The public never sees a losing bid." |
@@ -38,8 +38,8 @@ Record the browser at 1280 × 800. Start the run before recording, or cut the wa
 
 **Name:** Tranche
 
-**One line:** Sealed book-building for tokenized assets on Stellar: one fair clearing price, losing bids
-never revealed, proven with zero knowledge.
+**One line:** Sealed book-building for tokenized assets on Stellar: one uniform clearing price for every
+winner, no individual bid price published, checked on-chain with a zero-knowledge proof.
 
 **Description:**
 

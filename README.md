@@ -6,12 +6,12 @@
 [![tests](https://img.shields.io/badge/tests-89%20passing-0f7b4f)](#tests)
 [![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
 
-**Sealed bids, one fair clearing price, many winners, and an auditor can open every bid.**
+**Sealed bids, many winners, one clearing price that every winner pays, and an auditor can open every bid.**
 
 Tranche is allocation for primary issuance of tokenized assets on Stellar. Eight approved investors
 each bid a sealed price **and quantity**. A zero-knowledge proof sets one uniform clearing price, fills
 the winners, gives the marginal bid a partial fill, and the contract settles payment and delivery.
-Losing bids are never published. A cheating settler's transaction fails on the ledger, and the
+No individual bid price is published, only the clearing price and fills. A cheating settler's transaction fails on the ledger, and the
 auditor decrypts every bid and matches it to its on-chain commitment.
 
 **Who it's for:** an issuer, or the placement desk working for one, selling a tranche of a tokenized
@@ -88,7 +88,8 @@ The site is static and holds no keys. Every key is generated in your browser, fo
 | Claim | Evidence |
 |---|---|
 | A fresh judge run works end to end | [Run a round](https://tranche-pi.vercel.app/#/run) (10 checks, each tx linked); six measured browser runs took 140 to 219 s ([decisions](docs/decisions.md)) |
-| A cheating settler is refused on-chain | [Failed finalize tx `22dd89b7…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) (tampered allocation, valid proof, `BadProof`) |
+| A cheating settler is refused on-chain | [Failed finalize tx `22dd89b7…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) (real proof sent with one allocation changed, `BadProof`) |
+| Testnet slow? A labelled replay | [Verified replay](https://tranche-pi.vercel.app/#/run?replay=1) of round 5: "Replay, not live", sends nothing, re-reads every recorded tx and the round's result on testnet (7 checks, `app/test/replay.test.ts`) |
 | The auditor can open every bid | [Auditor page](https://tranche-pi.vercel.app/#/auditor) on the public demo book (8 of 8 match their commitments); [e2e log](evidence/e2e-audit-demo-book.txt) |
 | Deployment and round 5 are as claimed | [`npm run verify` output](evidence/verify-output.txt), 19 checks |
 | Fresh contracts, fresh accounts | [`npm run e2e -- --fresh` output](evidence/e2e-testnet-fresh.txt), 10 of 10 checks |
@@ -108,7 +109,7 @@ git clone https://github.com/kaizen-builds/tranche && cd tranche
 npm install
 npm run verify        # read-only: re-checks the testnet deployment and round 5 (19 checks)
 npm run test:tamper   # a real Groth16 proof verifies on testnet; one flipped public input is rejected
-npm run e2e -- --fresh  # the whole story on testnet with fresh contracts, about 2 minutes (needs only friendbot)
+npm run e2e -- --fresh  # the whole story on testnet with fresh contracts, a few minutes (needs only friendbot)
 ```
 
 Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved outputs, with date and commit: [evidence/verify-output.txt](evidence/verify-output.txt) and a fresh end-to-end run, [evidence/e2e-testnet-fresh.txt](evidence/e2e-testnet-fresh.txt) (10/10 checks in 135 s, every tx linked).
@@ -227,8 +228,8 @@ are present, and otherwise deploys fresh contracts. Env var names are in [.env.e
 - **KYC is manual:** the issuer approves addresses by hand after its own off-chain checks. The allowlist
   sits behind `is_eligible`, so an identity registry or a KYC partner can replace it. Not built yet.
 - **No users yet:** no pilots, interviews or letters. The market page says so.
-- **The settler sees the bid openings** after close. It can't change the result (the clearing proof
-  binds it), and verifiable encryption guarantees it can open every accepted bid. Hiding bids from
+- **The settler sees the bid openings** after close. It can't change the result without the clearing
+  proof failing on-chain, assuming an honest trusted setup, and verifiable encryption guarantees it can open every accepted bid. Hiding bids from
   the settler too needs MPC or threshold decryption; that is future work.
 - **Settler liveness:** if the settler never finalizes, `cancel_expired` refunds everyone after
   `settle_by`, but the round doesn't clear.

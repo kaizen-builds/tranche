@@ -103,8 +103,9 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   contracts, so it doesn't add rounds to the canonical book. The canonical book's rounds come from
   `npm run demo` and are listed in the README.
 - **The judge run hands out its auditor key.** This throwaway key is used only for that run's book
-  and is generated in the tab. It goes into the auditor link so a judge can try the decrypt-and-check
-  flow. The canonical book's auditor key is never published.
+  and is generated in the tab. (Superseded: it first went into the auditor link. Since the fifth
+  review it stays in this browser and is never put in a link; see "Final QA" below.) The canonical
+  book's auditor key is never published.
 - **Issuer and investor views use a "desk" kept in the browser.** `#/issuer` deploys a private
   tTBILL, demo USDC (classic asset plus SAC, with a faucet) and a `tranche_book` wired to the shared
   verifier contracts. Its keys live in localStorage, including the settler and auditor keys, which
@@ -232,3 +233,34 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - **Timing claim:** "2 min 20 s to 4 min", matching the measured 140 to 219 s.
 - **Nav:** "Showcase round" is underlined only on the showcase book. Your own run's round page
   underlines "Run a round"; your desk's underlines "Issuer".
+
+## Final QA
+
+- **Auditor address holds state, never a key.** `#/auditor?book=..&round=..` is the only state in
+  the link. Presets push a history entry, typing replaces it, and back and forward restore book and
+  round (`auditorFromQuery` and `auditorHash` in `app/src/lib/urlsafety.ts`, with tests). The key is
+  looked up per book: your judge run, your desk, the public demo book, or one you typed this session.
+  Choosing a book refills its key and clears any old error. A link with a bad book or round says so
+  and falls back. Back cannot restore a key, by design. The stale-desk notice no longer shows on the
+  auditor page.
+- **Path redirects.** `/auditor`, `/run` and the other page paths redirect to their hash routes
+  (`vercel.json`), so a pasted path doesn't 404. Any key in such a link is stripped on arrival.
+- **Boundary states.** A bid that reaches the chain after close gets a plain "Too late" message;
+  nothing is silently dropped. The proof step re-checks the close time before sending. Settle and
+  finalize update the round card right away and poll until testnet shows it, with no page reload.
+  The investor page shows the round's status and countdown above the identity card, and switching
+  investor keeps it.
+- **Mobile 375 px.** One-row nav with short labels, the latest round's facts under the headline, no
+  wrapped field labels, a copy button next to every shortened address, and text visible on first
+  paint (the entrance motion no longer starts from transparent).
+- **Replay** has its own link (`#/run?replay=1`), a home page entry, and is offered after any live
+  run that stops before settling. The one transaction that must fail (the cheat) is shown as
+  "failed, as it should".
+- **Copy.** "No price is ever published" became "No individual bid price is published"; the clearing
+  price is public by design. "Fair" is now explained as one rule: every winner pays the same price,
+  set where demand meets supply. Desk setup is stated as 1 to 2 minutes (a run measured over 60 s,
+  so "about 30 s" was wrong). "A valid proof with a tampered allocation" became "the real proof sent
+  with a tampered allocation", since a valid proof for altered fills should not exist. The video
+  script adds the trusted-setup caveat. Recorded run files keep their original wording because they
+  are hashed evidence.
+- **Timing claim** is "2 min 20 s to 4 min" everywhere it appears for the browser run.
