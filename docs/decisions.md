@@ -264,3 +264,26 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   script adds the trusted-setup caveat. Recorded run files keep their original wording because they
   are hashed evidence.
 - **Timing claim** is "2 min 20 s to 4 min" everywhere it appears for the browser run.
+
+## Wallet safety
+
+- **Three wallets only, testnet only.** The kit used to load its default list of 15 wallets, and one
+  of them (GHOSTSIG) opened on mainnet. Now only Varial (formerly Freighter), xBull and Albedo are
+  registered, and the kit is set to testnet explicitly. Our own three-row picker replaces the kit's
+  modal so it can say "Testnet only. No real money.", give each wallet one line on what it needs,
+  link a missing Varial to its store page, and show errors right under it.
+- **Never sign on mainnet.** A wallet that reports another network is refused on connect and again
+  before every signing request, and disconnected. xBull and Albedo can't report their network, so
+  every signature is checked against the testnet passphrase before it is used
+  (`assertSignedForTestnet`, with tests).
+- **Plain errors.** Declined, closed window, timeout and unknown errors map to one plain sentence each
+  (`walletErrorText`, with tests); the raw error goes to the console. Albedo never answers when its
+  window is closed, so the page watches the window and stops waiting two seconds after it closes.
+- **Investor gating.** When no round is open, the page says so above the connect button. Connecting
+  still works, so a judge can check their wallet, but bidding stays off until a round opens. The page
+  also says whether it shows your local desk round or the public showcase round, with a button back.
+- **Tested** in a browser: a fresh profile shows 3 wallets; closing xBull and Albedo and declining
+  Varial each give a plain error in view; a stand-in Varial on mainnet is refused with no signing
+  request; on testnet it connected, signed a trustline and a sealed bid that succeeded on testnet,
+  and was refused once switched to mainnet. Not tested: real xBull and Albedo accounts (their sites
+  are not reachable from our test machine) and the real Varial extension.
