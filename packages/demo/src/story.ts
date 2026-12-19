@@ -9,7 +9,7 @@
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { Chain, measureTx, type Deployment, type Net, type TxCost } from "@tranche/chain";
 import { clear } from "@tranche/clearing";
-import { keypairFromSeed, fromHex, openSealed, commitment, randomBytes, type BoxKeypair } from "@tranche/core";
+import { keypairFromSeed, fromHex, toHex, openSealed, commitment, randomBytes, type BoxKeypair } from "@tranche/core";
 import { Settler } from "@tranche/settler";
 import { prepareBid, type Prover } from "./bid.ts";
 
@@ -89,6 +89,8 @@ export interface StoryRecord {
   accounts: Record<string, string>;
   clearingPrice: string;
   settlerProveMs?: number;
+  startLedger?: number;
+  auditorSeedHex?: string;
   alloc: string[];
   steps: StoryStep[];
   checks: { name: string; ok: boolean; detail?: string }[];
@@ -128,8 +130,9 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const settlerAcct = u ? Keypair.fromSecret(u.settlerAccountSecret) : Keypair.random();
   const bidders = STORY_BIDS.map(() => Keypair.random());
   const intruder = Keypair.random();
+  const auditorSeed = u ? fromHex(u.auditorSeedHex) : randomBytes(32);
   const settlerBox: BoxKeypair = await keypairFromSeed(u ? fromHex(u.settlerSeedHex) : randomBytes(32));
-  const auditorBox: BoxKeypair = await keypairFromSeed(u ? fromHex(u.auditorSeedHex) : randomBytes(32));
+  const auditorBox: BoxKeypair = await keypairFromSeed(auditorSeed);
 
   const newAccounts = u ? [intruder, ...bidders] : [usdcIssuer, settlerAcct, intruder, ...bidders];
   const funded = await chain.fundMany(issuer, newAccounts, "100");
@@ -230,14 +233,16 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
 
   // Proofs and encryption run in parallel; submission is sequential because each
   // bid takes the next slot (parallel simulations would predict the same footprint).
+  step({ step: opts.mode === "zk" ? "8 investors seal their bids: encrypt to settler + auditor, Groth16 bid-validity proof each" : "8 investors seal their bids (encrypt to settler + auditor)" });
   const prepared = await Promise.all(STORY_BIDS.map((s, i) => bidOf(bidders[i], s.price, s.qty)));
-  const placed = [];
+  const placed: (Awaited<ReturnType<typeof bidOf>> & { slot: number; tx: string })[] = [];
   for (const [i, p] of prepared.entries()) {
     const c = await chain.client(bookId, bidders[i]);
     const sent = await (await (c as any).submit_bid({ round: roundId, bidder: bidders[i].publicKey(), ...p.args })).signAndSend();
-    placed.push({ ...p, slot: Number(sent.result), tx: sent.sendTransactionResponse.hash as string });
+    const pl = { ...p, slot: Number(sent.result), tx: sent.sendTransactionResponse.hash as string };
+    placed.push(pl);
+    step({ step: `investor ${STORY_BIDS[i].name} placed a sealed bid (slot ${pl.slot}); escrow ${Number(pl.escrow) / 1e7} USDC`, tx: pl.tx, kind: "submit_bid" });
   }
-  placed.forEach((p, i) => step({ step: `investor ${STORY_BIDS[i].name} placed a sealed bid (slot ${p.slot}); escrow ${Number(p.escrow) / 1e7} USDC`, tx: p.tx, kind: "submit_bid" }));
 
   // ---------------------------------------------------------------- close
   const waitS = closeAt - Math.floor(Date.now() / 1000) + 6;
@@ -312,6 +317,9 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     accounts: { issuer: issuer.publicKey(), settler: settlerAcct.publicKey(), intruder: intruder.publicKey(), ...Object.fromEntries(bidders.map((b, i) => [`investor_${STORY_BIDS[i].name}`, b.publicKey()])) },
     clearingPrice: String(res.clearing_price),
     settlerProveMs: proveMs,
+    startLedger,
+    // Only for fresh runs: this throwaway testnet key lets a judge try the auditor view.
+    auditorSeedHex: u ? undefined : toHex(auditorSeed),
     alloc: res.alloc.map(String),
     steps,
     checks,
