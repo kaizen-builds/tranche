@@ -6,6 +6,7 @@ import { Auditor } from "./pages/Auditor.tsx";
 import { Issuer } from "./pages/Issuer.tsx";
 import { Invest } from "./pages/Invest.tsx";
 import { DEPLOYMENT, LATEST_RUN } from "./lib/env.ts";
+import { Logo } from "./Tide.tsx";
 
 export interface Route {
   path: string[];
@@ -53,17 +54,18 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#/">
-          <span className="mark" aria-hidden>
-            <i /><i /><i />
+          <Logo size={34} />
+          <span className="wordmark">
+            <b>Tranche</b>
+            <small>sealed book-building</small>
           </span>
-          Tranche
         </a>
         <nav>
           {NAV.map(([to, label]) => (
             <a key={label} href={`#/${to}`} className={(first ?? "") === to.split("/")[0] ? "on" : ""}>{label}</a>
           ))}
         </nav>
-        <span className="net">Stellar testnet</span>
+        <span className="net"><i />testnet</span>
       </header>
       <main>{page}</main>
       <footer className="foot">

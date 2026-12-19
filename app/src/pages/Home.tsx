@@ -1,6 +1,7 @@
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { Addr, Tx } from "../ui.tsx";
 import { go } from "../App.tsx";
+import { Tide, Spark } from "../Tide.tsx";
 
 const BOOK = [
   ["A", "1.02", 300, 300],
@@ -34,7 +35,7 @@ function DemandChart() {
           </div>
         );
       })}
-      <div className="supplyline" style={{ left: `calc(3.2rem + (100% - 6.4rem) * ${1000 / max})` }}>
+      <div className="supplyline" style={{ left: `calc(1.2rem + 3.2rem + (100% - 2.4rem - 6.4rem) * ${1000 / max})` }}>
         <span>supply 1,000</span>
       </div>
       <p className="caption">
@@ -52,30 +53,50 @@ export function Home() {
   return (
     <>
       <section className="hero">
-        <p className="eyebrow">Primary issuance for tokenized funds and treasuries</p>
-        <h1>
-          Sell a slice of a real asset to many investors at <em>one fair price.</em>
-        </h1>
-        <p className="lede">
-          Bids are sealed. A zero-knowledge proof sets the clearing price and splits the tranche across several winners.
-          Losing bids are never revealed, and an auditor can still check every one. Payment and delivery settle on
-          Stellar.
-        </p>
-        <div className="cta">
-          <button className="primary big" onClick={() => go("/run")}>Run a whole round for me</button>
-          <a className="button ghost big" href={`#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`}>
-            See the last round on testnet
-          </a>
+        <div className="hero-copy">
+          <p className="eyebrow"><span>01 / 05</span> Primary issuance for tokenized funds and treasuries</p>
+          <h1>
+            Sell a slice of a real asset to many investors at <em>one fair price.</em>
+          </h1>
+          <p className="lede">
+            Bids are sealed. A zero-knowledge proof sets the clearing price and splits the tranche across several
+            winners. Losing bids are never revealed, and an auditor can still check every one. Payment and delivery
+            settle on Stellar.
+          </p>
+          <div className="cta">
+            <button className="primary big" onClick={() => go("/run")}>Run a whole round for me →</button>
+            <a className="button ghost big" href={`#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`}>
+              See the last round on testnet
+            </a>
+          </div>
+          <p className="fine">
+            About 2 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            or keys needed.
+          </p>
         </div>
-        <p className="fine">
-          About 2 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
-          or keys needed.
-        </p>
+        <div className="hero-art">
+          <Tide className="tide" />
+          <Spark style={{ left: "6%", top: "8%" }} />
+          <Spark style={{ right: "12%", bottom: "6%", width: 22 }} />
+          <i className="dot" style={{ left: "38%", top: "4%" }} />
+          <i className="dot sm" style={{ right: "4%", top: "14%" }} />
+          <i className="dot" style={{ left: "22%", bottom: "10%" }} />
+          <i className="dot sm" style={{ left: "8%", bottom: "26%" }} />
+        </div>
+      </section>
+
+      <section className="bands" aria-label="Result of the latest round on testnet">
+        <div className="band b-bg"><span>Reserve</span><b>0.95 USDC</b><code>1,000 tTBILL offered</code></div>
+        <div className="band b-surface"><span>Bids sealed</span><b>8</b><code>0 prices ever published</code></div>
+        <div className="band b-primary"><span>Clearing price</span><b>0.99 USDC</b><code>one price for every winner</code></div>
+        <div className="band b-accent"><span>Filled</span><b>300 · 250 · 300 · 150</b><code>4 winners, D partial</code></div>
+        <div className="band b-ink"><span>Raised</span><b>990 USDC</b><code>settled on Stellar testnet</code></div>
       </section>
 
       <section className="split">
         <div>
-          <h2>The book: Lagoon Treasury Fund, 1,000 tTBILL</h2>
+          <p className="eyebrow"><span>02 / 05</span> The book</p>
+          <h2>Lagoon Treasury Fund, 1,000 tTBILL</h2>
           <p>
             Reserve 0.95 USDC. Eight approved investors bid; one unapproved wallet tries and is refused. Today this runs
             on email and spreadsheets. Bidding in the open on-chain would leak every investor's demand and price.
@@ -102,7 +123,8 @@ export function Home() {
       </section>
 
       <section>
-        <h2>How a round works</h2>
+        <p className="eyebrow"><span>03 / 05</span> How it works</p>
+        <h2>Four steps, one fair price</h2>
         <ol className="steps">
           <li>
             <b>Issuer opens a round.</b> The tTBILL supply is escrowed in the <span className="mono">tranche_book</span>{" "}
@@ -125,6 +147,7 @@ export function Home() {
       </section>
 
       <section>
+        <p className="eyebrow"><span>04 / 05</span> Why it is different</p>
         <h2>What only Tranche does</h2>
         <table className="compare">
           <thead>
@@ -142,6 +165,7 @@ export function Home() {
       </section>
 
       <section>
+        <p className="eyebrow"><span>05 / 05</span> Proof</p>
         <h2>On testnet now</h2>
         <div className="grid2">
           <table className="table">
