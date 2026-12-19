@@ -1,0 +1,35 @@
+Tranche
+Copyright 2026 The Tranche authors
+
+Tranche's own source code (contracts/, packages/, settler/, app/src/, scripts/, evidence/, and the
+Circom templates written for this project in circuits/) is licensed under the Apache License 2.0
+(see LICENSE).
+
+Third-party components
+----------------------
+
+GPL-3.0
+  circomlib        Poseidon, comparators, bit decomposition and Baby Jubjub templates, included
+                   by circuits/bid_validity.circom and circuits/clear.circom.
+  circomlibjs      Poseidon and Baby Jubjub in JavaScript (packages/core).
+  snarkjs          Groth16 setup and proving (circuits/setup.sh, settler, web app).
+  ffjavascript     Field arithmetic used by snarkjs and circomlibjs.
+
+  Because they include or link this GPL-3.0 code, the compiled circuits (circuits/build: .wasm,
+  .zkey, .r1cs) and the built web app (app/dist) are distributed under the terms of GPL-3.0.
+  Apache-2.0 is compatible with GPL-3.0 in this direction. Source for all of it is in this
+  repository and on npm.
+
+Apache-2.0
+  @stellar/stellar-sdk, soroban-sdk, soroban-poseidon (SDF): contract SDK, Poseidon host functions.
+
+MIT
+  OpenZeppelin Contracts for Stellar (stellar-tokens 0.8.0): the tTBILL test token
+  (contracts/mock_rwa). @creit.tech/stellar-wallets-kit, React, @noble/hashes.
+
+Acknowledgements
+----------------
+
+The Groth16 verifier in contracts/groth16 is an independent implementation for soroban-sdk 30. Its
+structure follows Nethermind's stellar-private-payments verifier and snarkjs' Solidity verifier
+template; no code was copied from either.
