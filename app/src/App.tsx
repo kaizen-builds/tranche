@@ -51,13 +51,14 @@ export function go(to: string) {
   window.scrollTo(0, 0);
 }
 
+// Long label for wide screens, short one so all six fit on one row at 375 px.
 const NAV = [
-  ["run", "Run a round"],
-  ["round", "Showcase round"],
-  ["issuer", "Issuer"],
-  ["invest", "Investor"],
-  ["auditor", "Auditor"],
-  ["market", "Market"],
+  ["run", "Run a round", "Run"],
+  ["round", "Showcase round", "Showcase"],
+  ["issuer", "Issuer", "Issuer"],
+  ["invest", "Investor", "Investor"],
+  ["auditor", "Auditor", "Auditor"],
+  ["market", "Market", "Market"],
 ] as const;
 
 /** If a page throws while rendering, show what happened instead of a blank white screen. */
@@ -144,8 +145,10 @@ export function App() {
           </span>
         </a>
         <nav>
-          {NAV.map(([to, label]) => (
-            <a key={label} href={`#/${to}`} className={current === to ? "on" : ""} aria-current={current === to ? "page" : undefined}>{label}</a>
+          {NAV.map(([to, label, short]) => (
+            <a key={to} href={`#/${to}`} className={current === to ? "on" : ""} aria-current={current === to ? "page" : undefined} aria-label={label}>
+              <span className="long">{label}</span><span className="short" aria-hidden="true">{short}</span>
+            </a>
           ))}
         </nav>
         <div className="top-right">

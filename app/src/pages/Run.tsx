@@ -153,7 +153,7 @@ export function Run() {
 
       {restored && rec && (
         <p className="restored" data-reveal>
-          Your last run, saved in this browser: finished {ago(rec.finishedAt ?? new Date().toISOString())}, round {rec.roundId}, {rec.checks.filter((c) => c.ok).length} of {rec.checks.length} checks.{" "}
+          <span>{`Your last run, saved in this browser: finished ${ago(rec.finishedAt ?? new Date().toISOString())}, round ${rec.roundId}, ${rec.checks.filter((c) => c.ok).length} of ${rec.checks.length} checks passed.`}</span>
           <button className="ghost small" onClick={start}>Run a new one</button>
         </p>
       )}
@@ -164,10 +164,10 @@ export function Run() {
             <div className="runbar-head">
               <span className={`pulse ${state}`} />
               <b>{state === "running" ? STAGES[Math.max(0, activeIdx)].label + "…" : state === "done" ? "Round settled" : "Stopped"}</b>
-              <span className="mono dim"><Clock size={15} /> {elapsed}s</span>
-              {state === "running" && (left !== null ? <span className="mono dim">about {left}s left</span> : <span className="mono dim">setting up; about {BIDDING_SECS + 36}s more once the round opens</span>)}
+              <span className="mono dim"><Clock size={15} /> {elapsed} s</span>
+              {state === "running" && (left !== null ? <span className="mono dim">about {left} s left</span> : <span className="mono dim">setting up; about {BIDDING_SECS + 36} s more once the round opens</span>)}
               {closeLeft !== null && closeLeft > 0 && state === "running" && (
-                <span className="countdown mono">bidding closes in {closeLeft}s</span>
+                <span className="countdown mono">bidding closes in {closeLeft} s</span>
               )}
             </div>
             <ol className="stepper">

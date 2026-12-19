@@ -15,9 +15,35 @@ export function Tx({ hash, label }: { hash?: string; label?: string }) {
 export function Addr({ id, kind }: { id: string; kind?: "account" | "contract" }) {
   const k = kind ?? (id.startsWith("C") ? "contract" : "account");
   return (
-    <a className="mono" href={explorer(k, id)!} target="_blank" rel="noreferrer" title={id}>
-      {short(id, 5)}
-    </a>
+    <span className="addr">
+      <a className="mono" href={explorer(k, id)!} target="_blank" rel="noreferrer" title={id}>
+        {short(id, 5)}
+      </a>
+      <CopyIcon text={id} />
+    </span>
+  );
+}
+
+/** A small button that copies a full address, since the shown one is shortened. */
+function CopyIcon({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="cp"
+      aria-label={done ? "Copied" : `Copy full address ${text}`}
+      title={done ? "Copied" : "Copy full address"}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        navigator.clipboard?.writeText(text).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        }, () => {});
+      }}
+    >
+      {done ? "✓" : "⧉"}
+    </button>
   );
 }
 

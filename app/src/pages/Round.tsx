@@ -82,17 +82,9 @@ export function Round({ book, id }: { book?: string; id: number }) {
         title={<>Round {round.id} <Badge tone={label.tone}>{label.text}</Badge></>}
       >
         {round.mode === 0
-          ? "No price is ever published, not even a winner's. The clearing price and fills below were accepted only because a zero-knowledge proof showed they follow the rule over these sealed bids."
+          ? "No individual bid price is published, not even a winner's. Every winner pays the same clearing price, set by one uniform rule. The contract accepted the price and fills only with a zero-knowledge proof that they follow that rule over these sealed bids."
           : "Reveal mode: bidders opened their commitments after close, so prices and quantities are public."}
       </PageHead>
-
-      <section className="meta" data-reveal>
-        <span><i>Book</i> <Addr id={book} /> <small className="dim">{whose}</small></span>
-        <span><i>Issuer</i> <Addr id={round.issuer} /></span>
-        <span><i>Asset</i> <Addr id={round.asset} /></span>
-        <span><i>Mode</i> {MODE[round.mode]}</span>
-        <span><i>Bidding</i> {closed ? `closed ${new Date(Number(round.close_at) * 1000).toLocaleString()}` : `closes in ${timeLeft(Number(round.close_at))}`}</span>
-      </section>
 
       <section data-reveal>
         <Stats
@@ -104,6 +96,14 @@ export function Round({ book, id }: { book?: string; id: number }) {
             { label: "Raised", value: result ? usdc(result.clearing_price * result.sold, 0) : "—", sub: "USDC to the issuer", tone: "ink" },
           ]}
         />
+      </section>
+
+      <section className="meta" data-reveal>
+        <span><i>Book</i> <Addr id={book} /></span>
+        <span><i>Issuer</i> <Addr id={round.issuer} /></span>
+        <span><i>Asset</i> <Addr id={round.asset} /></span>
+        <span><i>Mode</i> {MODE[round.mode]}</span>
+        <span><i>Bidding</i> {closed ? `closed ${new Date(Number(round.close_at) * 1000).toLocaleString()}` : `closes in ${timeLeft(Number(round.close_at))}`}</span>
       </section>
 
       <section>
