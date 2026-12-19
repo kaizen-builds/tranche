@@ -287,3 +287,16 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   request; on testnet it connected, signed a trustline and a sealed bid that succeeded on testnet,
   and was refused once switched to mainnet. Not tested: real xBull and Albedo accounts (their sites
   are not reachable from our test machine) and the real Varial extension.
+
+## Tester round at 84/100
+
+- **Bid counts refresh.** The issuer desk and investor page poll every 10 s while bidding is open,
+  matching the round page. Polling stops once the round closes.
+- **The auditor says when it clears a key.** A key opens only its own book, so switching books still
+  clears it. A short note now says so, and it goes away once a key is typed.
+- **The header height is measured, not guessed.** The run bar was sticky at a fixed 4.6rem while the
+  header is up to 125px tall on small screens. The app now sets `--hdr` from the real header height,
+  and the run bar and anchor scrolling use it. At 601 to 760px the nav uses its short labels on one row.
+- **Replay text is clarified at display time.** "All 9 bids" became "8 investor bids, plus 1 from an
+  unapproved wallet". The recorded JSON is untouched, so its hash still matches (test added).
+- **Release v0.2.0 notes** cover everything on main since v0.1.0. The tag is made after merge, on main.

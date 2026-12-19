@@ -94,7 +94,7 @@ The site is static and holds no keys. Every key is generated in your browser, fo
 | Deployment and round 5 are as claimed | [`npm run verify` output](evidence/verify-output.txt), 19 checks |
 | Fresh contracts, fresh accounts | [`npm run e2e -- --fresh` output](evidence/e2e-testnet-fresh.txt), 10 of 10 checks |
 | Tests pass on every push | [CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml) |
-| Released | [v0.1.0](https://github.com/kaizen-builds/tranche/releases/tag/v0.1.0) ([notes](docs/release-v0.1.0.md)) |
+| Released | [v0.2.0](https://github.com/kaizen-builds/tranche/releases/tag/v0.2.0) ([notes](docs/release-v0.2.0.md)), [v0.1.0](https://github.com/kaizen-builds/tranche/releases/tag/v0.1.0) ([notes](docs/release-v0.1.0.md)) |
 | What can go wrong | [Threat model](docs/threat-model.md) |
 | Why it is built this way | [Design decisions](docs/decisions.md) |
 | Market figures | [Market page](https://tranche-pi.vercel.app/#/market), each figure with its date and source |
