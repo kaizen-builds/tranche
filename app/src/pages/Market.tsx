@@ -26,6 +26,7 @@ const NUMBERS = [
 ];
 
 const PAINS = [
+  ["A tranche has many buyers.", "A new tranche of a fund or bond is sold to many investors at once, each wanting a different size. A sealed auction that picks one winner for a fixed lot can't express that, and splitting the lot by hand brings back the black box."],
   ["Demand leaks.", "In a normal book-build every order goes to the bookrunner by phone or email. Whoever runs the book sees every price and size, and that view is valuable to them."],
   ["Investors shade their price.", "If your bid can be seen, you bid less than you would pay. The issuer raises less."],
   ["Allocation is a black box.", "Who got how much is decided by hand. Losing investors can't check that the rule was applied fairly."],
@@ -40,6 +41,31 @@ const COMPARE: [string, string, string, string, string][] = [
   ["Can a loser check the outcome", "No", "Yes, but nothing is private", "No", "Yes: the proof is verified on-chain"],
   ["Settlement", "Days, off-chain", "On-chain", "Days, off-chain", "On-chain, same flow"],
   ["Approved investors only", "Yes", "Often no", "Yes", "Yes (allowlist)"],
+];
+
+// Sources: QuietBook's public site (quiet-book-web.vercel.app), checked Dec 19, 2026, and its public
+// description. Only differences we can see are listed. We found no public material on Crossing or Segel.
+const PEERS: [string, string, string][] = [
+  ["", "QuietBook", "Tranche"],
+  ["Bidders per round", "3 known investors", "8 sealed slots"],
+  ["Winners", "One winner", "Many winners (4 in the showcase round)"],
+  ["What is sold", "A fixed lot", "A tranche of units, split across winners"],
+  ["What a bid says", "A sealed bid for the lot", "A sealed price and quantity"],
+  ["Marginal bid", "Not applicable (one winner)", "Deterministic partial fill"],
+  ["Price rule", "Winner proven without publishing the demand curve", "One uniform clearing price, proven in ZK and checked on-chain"],
+  ["Holdings and balances", "Confidential tokens, hidden balances", "Public token transfers (not hidden)"],
+  ["Investor identity", "Policy-based identities", "Issuer allowlist behind is_eligible"],
+  ["Auditor", "Auditor registry and delegation", "One auditor key per book; every bid is proven openable by it"],
+  ["Tooling", "SDK and indexer", "Contracts, settler CLI and web app; no SDK or indexer"],
+];
+
+const COMPLIANCE = [
+  ["Approved investors", "Built", "Only addresses the issuer approves for a round can bid. The contract checks this on every bid and refused an unapproved wallet on testnet."],
+  ["KYC", "Off-chain, by the issuer", "Tranche does no KYC. The issuer approves an address after its own checks. The check sits behind one function, is_eligible, so a KYC provider's attestations or an identity registry can replace the list. Not built."],
+  ["Auditor custody", "Demo grade", "Each book names one auditor public key. On this site the keys are throwaway testnet keys kept in the browser. A real auditor keeps the key offline or in an HSM; key rotation and delegation are not built."],
+  ["Selective disclosure", "Roadmap", "Today the auditor key opens every bid in its book. Disclosing one bid to one regulator, or a time-limited view, is future work."],
+  ["Confidential balances", "Not provided", "Settlement uses ordinary token transfers, so fills, payments and holdings are public on Stellar. Only the bids are private. Confidential token settlement would be the next step."],
+  ["Amount limits", "Built, with leaks", "Price at or above the reserve, 1 to supply units, price times quantity within the escrow, 8 bids per round. The public escrow, rounded up to 50 USDC, shows an upper bound on each bid's size."],
 ];
 
 export function Market() {
@@ -96,23 +122,48 @@ export function Market() {
         </div>
       </section>
 
-      <section className="grid2" data-reveal>
-        <article className="card">
-          <p className="eyebrow"><span>05</span> Who pays <i className="tag">hypothesis</i></p>
-          <p>The issuer pays a small fee per round, in basis points of the amount raised, the way bookrunners are paid today but far lower. Investors pay nothing beyond network fees. This is a hypothesis we have not tested with a customer.</p>
-        </article>
-        <article className="card">
-          <p className="eyebrow"><span>06</span> Investor approval and KYC</p>
-          <p><b>Now:</b> the issuer approves addresses by hand (an on-chain allowlist), after its own off-chain checks.</p>
-          <p><b>Next:</b> the check sits behind one function, <code>is_eligible</code>, so an identity registry or a KYC partner's attestations can replace the list without touching bids or settlement. Not built yet.</p>
-        </article>
+      <section data-reveal>
+        <p className="eyebrow"><span>05</span> Against other Stellar privacy work</p>
+        <h2>Different job: allocation, not private holdings.</h2>
+        <p className="lede-sm">QuietBook keeps a sale to known investors private end to end, including balances. Tranche does not claim more privacy. Its focus is the allocation: many bidders, many winners, one proven price and a fair split at the margin.</p>
+        <div className="tablewrap">
+          <table className="table compare stack peers">
+            <thead><tr>{PEERS[0].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+            <tbody>
+              {PEERS.slice(1).map((r) => (
+                <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i} data-label={PEERS[0][i]} className={i === 2 ? "us" : ""}>{c}</td>))}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="fine">QuietBook facts are from its public site and description, checked Dec 19, 2026. We found no public material on Crossing or Segel, so we make no claims about them. If we got a detail wrong, <a href="https://github.com/kaizen-builds/tranche/issues">tell us</a> and we will fix it.</p>
       </section>
 
       <section data-reveal>
-        <p className="eyebrow"><span>07</span> Evidence from users</p>
-        <div className="card placeholder">
-          <p><b>None yet, and we won't make any up.</b> This space is for a real interview quote or a pilot letter from an issuer or placement desk, with their permission.</p>
+        <p className="eyebrow"><span>06</span> Compliance, honestly</p>
+        <div className="tablewrap">
+          <table className="table stack compliance">
+            <thead><tr><th>Need</th><th>Status</th><th>What is true today</th></tr></thead>
+            <tbody>
+              {COMPLIANCE.map(([need, status, text]) => (
+                <tr key={need}><th scope="row">{need}</th><td data-label="Status"><span className={`tag ${status === "Built" ? "ok" : ""}`}>{status}</span></td><td data-label="Today">{text}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      </section>
+
+      <section className="grid2" data-reveal>
+        <article className="card">
+          <p className="eyebrow"><span>07</span> Who pays <i className="tag">hypothesis</i></p>
+          <p>The issuer pays per round, a small share of the amount raised, the way a bookrunner is paid today but far lower, because the allocation is automatic and proven. An auditor seat could be a separate fee. Investors pay nothing beyond network fees.</p>
+          <p className="dim">Untested. We will set the number from issuer conversations, not before.</p>
+        </article>
+        <article className="card placeholder">
+          <p className="eyebrow"><span>08</span> Issuer conversations</p>
+          <p><b>None yet, and we won't make any up.</b> When we have them, each entry will say who (with permission), their role, the date, and what they said about multi-winner allocation and pricing.</p>
+          <p className="dim">Placeholder only. No pilots, quotes or letters exist today.</p>
+        </article>
       </section>
     </>
   );

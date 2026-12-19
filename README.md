@@ -3,13 +3,16 @@
 [![CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml)
 [![testnet](https://img.shields.io/badge/Stellar%20testnet-live-1d4ed8)](https://tranche-pi.vercel.app)
 [![evidence](https://img.shields.io/badge/npm%20run%20verify-19%2F19%20checks-0f7b4f)](#check-it-yourself)
-[![tests](https://img.shields.io/badge/tests-82%20passing-0f7b4f)](#tests)
+[![tests](https://img.shields.io/badge/tests-89%20passing-0f7b4f)](#tests)
 [![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
 
-**Sell a slice of a tokenized asset to many approved investors at one fair price, without anyone seeing
-the book.** Bids are sealed. A zero-knowledge proof sets one clearing price and splits the tranche
-across several winners. Losing bids are never published. Payment and delivery settle on Stellar, and an
-auditor can still open and check every bid.
+**Sealed bids, one fair clearing price, many winners, and an auditor can open every bid.**
+
+Tranche is allocation for primary issuance of tokenized assets on Stellar. Eight approved investors
+each bid a sealed price **and quantity**. A zero-knowledge proof sets one uniform clearing price, fills
+the winners, gives the marginal bid a partial fill, and the contract settles payment and delivery.
+Losing bids are never published. A cheating settler's transaction fails on the ledger, and the
+auditor decrypts every bid and matches it to its on-chain commitment.
 
 **Who it's for:** an issuer, or the placement desk working for one, selling a tranche of a tokenized
 fund, T-bill or debt issue to a short list of approved investors. See the
@@ -19,18 +22,57 @@ honest view of what we haven't proven yet.
 | | |
 |---|---|
 | Live app (Stellar testnet) | **https://tranche-pi.vercel.app** |
-| One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): 2½ to 4 minutes in your browser (six measured runs: 140 to 219 s), 10 checks |
+| One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): 2 min 20 s to 4 min in your browser (six measured runs: 140 to 219 s), 10 checks |
 | Latest round on testnet | [Round 5, public view](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) |
 | Check it from a terminal | `npm install && npm run verify` (read-only, 19 checks against testnet) |
 | Code | [contracts](contracts/) · [circuits](circuits/) · [settler](settler/) · [app](app/) · [threat model](docs/threat-model.md) · [design log](docs/decisions.md) |
 
 ![The judge run in the browser](docs/img/run.png)
 
+## What it does differently: allocation
+
+Most sealed-bid designs, including other confidential issuance work on Stellar, pick **one winner for a
+fixed lot**. A tranche is sold to many buyers at once, at different sizes. Tranche is built for that.
+
+| | Single-winner sealed auction | Tranche |
+|---|---|---|
+| Bidders | A few | 8 sealed slots per round |
+| A bid is | A price for the lot | A price **and** a quantity |
+| Winners | One | Many (4 in the showcase round) |
+| Price paid | Usually the winner's own bid | One uniform clearing price for everyone filled |
+| At the margin | All or nothing | Deterministic partial fill (D gets 150 of 400) |
+| Proof | That the winner was picked | That the price and every fill follow the rule (Groth16, checked on-chain) |
+
+## Who sees what
+
+| In one round | Public (on Stellar) | Settler | Auditor |
+|---|---|---|---|
+| Bid price and quantity | Sealed (a Poseidon commitment) | After close | Yes, every bid |
+| Losing bids | Never | After close | Yes |
+| Escrow posted | Yes, rounded up to 50 USDC | Yes | Yes |
+| Who was approved and who bid | Yes (addresses) | Yes | Yes |
+| Clearing price and each fill | Yes, after settlement | Yes | Yes |
+| Payment and delivery amounts | Yes (ordinary token transfers) | Yes | Yes |
+
+Tranche keeps the **book** private, not the holdings. It does not claim more privacy than confidential
+token designs: balances and settlement amounts are public here.
+
+## Compliance, honestly
+
+| Need | Status | Today |
+|---|---|---|
+| Approved investors | Built | Only addresses the issuer approves can bid; the contract checks on every bid and refused an unapproved wallet on testnet. |
+| KYC | Off-chain | Tranche does no KYC. The issuer approves after its own checks. `is_eligible` is the one place a KYC provider or identity registry would plug in. Not built. |
+| Auditor custody | Demo grade | One auditor public key per book. Site keys are throwaway testnet keys in the browser. Production: offline key or HSM; rotation and delegation not built. |
+| Selective disclosure | Roadmap | Today the auditor key opens every bid in its book. Per-bid or time-limited disclosure is future work. |
+| Confidential balances | Not provided | Settlement uses ordinary token transfers, so fills, payments and holdings are public. |
+| Amount limits | Built, with a leak | Price at or above reserve, 1 to supply units, price times quantity within escrow, 8 bids. The public escrow bucket shows an upper bound on bid size. |
+
 ## For judges
 
 | Where | What you see |
 |---|---|
-| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | If testnet's faucet is slow, a **verified replay** of round 5 is offered instead: clearly labelled as a replay, it re-reads every recorded transaction on Horizon (the cheat must show as failed) and the round's result from the contract. Otherwise your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
 | [Public round](https://tranche-pi.vercel.app/#/round) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
 | [Auditor](https://tranche-pi.vercel.app/#/auditor) | Works with no setup: it opens a public demo book whose auditor key is published on purpose, decrypts all 8 bids and matches each to its on-chain commitment. After a judge run it opens that run's book instead. Each key opens only its own book; the main book's key stays private. Rounds older than RPC's 7-day event window are read from Horizon. |
 | [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
@@ -40,6 +82,22 @@ The site is static and holds no keys. Every key is generated in your browser, fo
 | The result | The auditor |
 |---|---|
 | ![Result card: 10 of 10 checks](docs/img/verdict.png) | ![Auditor view: every bid decrypted and matched](docs/img/auditor.png) |
+
+## Evidence index
+
+| Claim | Evidence |
+|---|---|
+| A fresh judge run works end to end | [Run a round](https://tranche-pi.vercel.app/#/run) (10 checks, each tx linked); six measured browser runs took 140 to 219 s ([decisions](docs/decisions.md)) |
+| A cheating settler is refused on-chain | [Failed finalize tx `22dd89b7…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) (tampered allocation, valid proof, `BadProof`) |
+| The auditor can open every bid | [Auditor page](https://tranche-pi.vercel.app/#/auditor) on the public demo book (8 of 8 match their commitments); [e2e log](evidence/e2e-audit-demo-book.txt) |
+| Deployment and round 5 are as claimed | [`npm run verify` output](evidence/verify-output.txt), 19 checks |
+| Fresh contracts, fresh accounts | [`npm run e2e -- --fresh` output](evidence/e2e-testnet-fresh.txt), 10 of 10 checks |
+| Tests pass on every push | [CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml) |
+| Released | [v0.1.0](https://github.com/kaizen-builds/tranche/releases/tag/v0.1.0) ([notes](docs/release-v0.1.0.md)) |
+| What can go wrong | [Threat model](docs/threat-model.md) |
+| Why it is built this way | [Design decisions](docs/decisions.md) |
+| Market figures | [Market page](https://tranche-pi.vercel.app/#/market), each figure with its date and source |
+| Demo video plan | [docs/video-script.md](docs/video-script.md) |
 
 ## Check it yourself
 
@@ -57,11 +115,11 @@ Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved output
 
 ## Tests
 
-`npm test` runs 82 tests, and CI runs them on every push plus `npm run verify` against testnet:
+`npm test` runs 89 tests, and CI runs them on every push plus `npm run verify` against testnet:
 
 | Suite | Count | What |
 |---|---|---|
-| TypeScript (`npm run test:js`) | 39 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging, the Horizon fallback, form checks |
+| TypeScript (`npm run test:js`) | 46 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging, the Horizon fallback, form checks, keys stripped from links, nav, the verified replay |
 | Circuits (`npm run test:circuits`) | 10 | valid bids prove; invalid bids, wrong ciphertexts, wrong keys, tampered clearing and skipped tie order can't be proven |
 | Rust (`npm run test:rust`) | 33 | contract rules (eligibility, close, duplicate, full, refunds, claim, cancel, TTL), public-input wiring, real proofs on the verifier |
 
@@ -81,16 +139,6 @@ unapproved wallet is refused.
 Everyone filled pays **0.99**, and the issuer receives **990 USDC**. On-chain you can see the commitments,
 the clearing price and the allocations. No individual price is ever on-chain, not even a winner's. The
 auditor decrypts bid D with the auditor key and checks it against its on-chain commitment.
-
-## What only Tranche does
-
-| A typical sealed-bid auction | Tranche |
-|---|---|
-| One winner takes the whole lot | Many winners share the tranche |
-| Winner pays their own bid, or the second price | Everyone filled pays one uniform clearing price |
-| All or nothing | The marginal bid gets a deterministic partial fill |
-| Built for trading or OTC | Built for primary issuance: allowlist, auditor view, on-chain settlement |
-| Bids are often revealed after close | Losing bids are never revealed; a ZK proof shows the price and fills are right |
 
 ## How it works
 

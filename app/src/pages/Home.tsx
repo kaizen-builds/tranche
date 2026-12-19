@@ -52,11 +52,21 @@ const STEPS = [
 ];
 
 const DIFF = [
-  ["One winner takes the lot", "Many winners share the tranche"],
-  ["Pay your own bid", "Everyone pays one clearing price"],
-  ["All or nothing", "Fair partial fill at the margin"],
-  ["Bids revealed after close", "Losing bids are never revealed"],
-  ["Trust the bidder's ciphertext", "Proof that the auditor can open every bid"],
+  ["One winner takes the whole lot", "Many winners share the tranche"],
+  ["Bid a price only, for a fixed lot", "Bid a price and a quantity"],
+  ["Pay your own bid", "Everyone filled pays one clearing price"],
+  ["All or nothing", "Deterministic partial fill at the margin"],
+  ["Trust that the winner was picked right", "A proof that the price and every fill follow the rule"],
+];
+
+// Who can see what, for one round. Everything in the "Public" column is on Stellar for anyone to read.
+const VISIBILITY: [string, string, string, string][] = [
+  ["Bid price and quantity", "Sealed (a commitment)", "After close", "Yes, every bid"],
+  ["Losing bids", "Never", "After close", "Yes"],
+  ["Escrow posted", "Yes, rounded up to 50 USDC", "Yes", "Yes"],
+  ["Who was approved and who bid", "Yes (addresses)", "Yes", "Yes"],
+  ["Clearing price and each fill", "Yes, after settlement", "Yes", "Yes"],
+  ["Payment and delivery amounts", "Yes (ordinary token transfers)", "Yes", "Yes"],
 ];
 
 export function Home() {
@@ -64,30 +74,42 @@ export function Home() {
   const cpu = (k: string) => Math.max(...(costs[k] ?? []).map((c: any) => c.instructions ?? 0)) / 1e6;
   const tx = (kind: string) => LATEST_RUN.steps.find((s: any) => s.kind === kind)?.tx;
   const lastRound = "#/round";
+  const cheatTx = LATEST_RUN.steps.find((s: any) => /FAILED/.test(s.step))?.tx;
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01 / 05</span> Primary issuance for tokenized funds and treasuries</p>
+          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01 / 06</span> Allocation for primary issuance of tokenized assets</p>
           <h1 className="rise" style={{ "--d": 1 } as React.CSSProperties}>
-            Sell a slice of a real asset to many investors at <em>one fair price.</em>
+            Sealed bids. One fair price. <em>Many winners.</em>
           </h1>
           <p className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>
-            Bids are sealed. A zero-knowledge proof sets the clearing price and splits the tranche across several winners.
-            Losing bids are never revealed, and an auditor can still check every one. Payment and delivery settle on
-            Stellar.
+            Sealed bids, one fair clearing price, many winners, and an auditor can open every bid. Investors bid a price
+            and a quantity. A zero-knowledge proof sets one clearing price, fills the winners, gives the marginal bid a
+            partial fill, and settles on Stellar.
           </p>
           <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
             <button className="primary big" onClick={() => go("/run")}>Run a whole round for me <span className="arrow">→</span></button>
             <a className="button ghost big" href={lastRound}>See the latest showcase round</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
-            2½ to 4 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            2 min 20 s to 4 min, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
             or keys needed.
           </p>
         </div>
         <div className="hero-art">
           <Tide className="tide" />
+          <aside className="factcard" aria-label="Latest showcase round on testnet">
+            <p className="mono">Round {LATEST_RUN.roundId} · settled on testnet</p>
+            <dl>
+              <dt>Sealed bidders</dt><dd>8</dd>
+              <dt>Winners</dt><dd>4</dd>
+              <dt>Clearing price</dt><dd>0.99 USDC, for all</dd>
+              <dt>Marginal bid</dt><dd>150 of 400</dd>
+              <dt>Cheating settler</dt><dd><Tx hash={cheatTx} label="tx failed" /></dd>
+              <dt>Auditor</dt><dd><a href="#/auditor">8 of 8 bids match</a></dd>
+            </dl>
+          </aside>
           <Spark style={{ left: "6%", top: "10%" }} />
           <Spark style={{ right: "12%", bottom: "8%", width: 22 }} />
           <i className="dot" style={{ left: "38%", top: "6%" }} />
@@ -106,7 +128,7 @@ export function Home() {
 
       <section className="split" data-reveal>
         <div>
-          <p className="eyebrow"><span>02 / 05</span> The book</p>
+          <p className="eyebrow"><span>02 / 06</span> The book</p>
           <h2>1,000 tTBILL, eight sealed bids</h2>
           <p className="lede lede-sm">
             Demand stacks up from the highest price. It meets the tranche at <b>0.99</b>, so A, B and C fill in full, D
@@ -117,8 +139,24 @@ export function Home() {
         <Book />
       </section>
 
+      <section data-reveal>
+        <p className="eyebrow"><span>03 / 06</span> Who sees what</p>
+        <h2>Sealed to the public. Open to the auditor.</h2>
+        <div className="tablewrap">
+          <table className="table stack visibility">
+            <thead><tr><th>In one round</th><th>Public (on Stellar)</th><th>Settler</th><th>Auditor</th></tr></thead>
+            <tbody>
+              {VISIBILITY.map(([what, pub, settler, auditor]) => (
+                <tr key={what}><th scope="row">{what}</th><td data-label="Public">{pub}</td><td data-label="Settler">{settler}</td><td data-label="Auditor">{auditor}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="fine">Balances and settlement amounts are ordinary, public token transfers. Tranche keeps the book private, not the holdings. See the <a href="#/market">compliance notes</a>.</p>
+      </section>
+
       <section>
-        <p className="eyebrow" data-reveal><span>03 / 05</span> How it works</p>
+        <p className="eyebrow" data-reveal><span>04 / 06</span> How it works</p>
         <h2 data-reveal>Four steps</h2>
         <ol className="steps">
           {STEPS.map(([t, d], i) => (
@@ -129,11 +167,11 @@ export function Home() {
 
       <section className="diff" data-reveal>
         <div>
-          <p className="eyebrow"><span>04 / 05</span> Why it is different</p>
-          <h2>Most sealed auctions pick one winner.</h2>
+          <p className="eyebrow"><span>05 / 06</span> Why it is different</p>
+          <h2>Most sealed auctions pick one winner. A tranche needs many.</h2>
         </div>
         <div className="vs">
-          <div className="vs-head mono"><span>Typical sealed auction</span><span>Tranche</span></div>
+          <div className="vs-head mono"><span>Single-winner sealed auction</span><span>Tranche</span></div>
           {DIFF.map(([a, b]) => (
             <div className="vs-row" key={a}><span>{a}</span><span>{b}</span></div>
           ))}
@@ -141,7 +179,7 @@ export function Home() {
       </section>
 
       <section>
-        <p className="eyebrow" data-reveal><span>05 / 05</span> On testnet</p>
+        <p className="eyebrow" data-reveal><span>06 / 06</span> On testnet</p>
         <h2 data-reveal>Every call is real</h2>
         <div className="stats">
           {(["submit_bid", "finalize", "settle"] as const).map((k, i) => (
@@ -153,6 +191,7 @@ export function Home() {
             </div>
           ))}
         </div>
+        <p className="fine" data-reveal>Every claim on this page has a check behind it: <a href="https://github.com/kaizen-builds/tranche#evidence-index">evidence index</a>.</p>
         <p className="contracts" data-reveal>
           {Object.entries(DEPLOYMENT.contracts).map(([k, v]) => v && <span key={k}><i className="mono">{k}</i> <Addr id={v} /></span>)}
         </p>

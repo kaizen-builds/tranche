@@ -203,3 +203,32 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - **Timing:** six measured browser runs took 140 to 219 s, so the claim is now 2½ to 4 minutes. Before
   the round opens there is no countdown, because setup time depends on testnet and the machine.
 - **Naming:** the nav link is "Showcase round", and every round page says whose book it is.
+
+## Sixth review: lead with allocation
+
+- **Positioning.** Other confidential issuance work on Stellar (QuietBook: 3 known investors, one
+  winner, a fixed lot, confidential tokens and hidden balances) is stronger on private holdings.
+  Tranche does not claim more privacy. Its difference is allocation: 8 sealed price-and-quantity bids,
+  many winners, one uniform clearing price and a partial fill at the margin. The home page, README
+  and market page now lead with that. Nothing from QuietBook (code, assets or copy) is used; its
+  public site was looked at for layout ideas only. We found no public material on Crossing or Segel,
+  so the comparison names neither.
+- **Who sees what** is a table on the home page and README, including what is public: escrows,
+  addresses, fills, and payment and delivery amounts.
+- **Compliance table:** approved investors (built), KYC (off-chain), auditor custody (demo grade),
+  selective disclosure (roadmap), confidential balances (not provided), amount limits (built, with
+  the escrow-bucket leak).
+- **Verified replay.** When friendbot or RPC is slow, the run page offers a replay of round 5. It is
+  labelled "Replay, not live", sends nothing, and re-reads every recorded transaction on Horizon
+  (the cheat must show as failed) and the round's result from the contract. The rules are pure
+  functions with tests (`app/test/replay.test.ts`).
+- **Keys in links, every form.** Stripping now runs for the whole app, on load and on every hash
+  change: key-like parameter names, 64-hex values and Stellar secret seeds, in the query, the hash
+  query or the hash path, including malformed `#/auditor&key=`. A notice says it was removed unused.
+  Tests: `app/test/urlsafety.test.ts`.
+- **Auditor:** results and errors also clear when the key is edited, not only the book or round.
+- **Investor:** the round status ticks every second, and when bidding closes the status and the
+  submit button both say "Bidding closed".
+- **Timing claim:** "2 min 20 s to 4 min", matching the measured 140 to 219 s.
+- **Nav:** "Showcase round" is underlined only on the showcase book. Your own run's round page
+  underlines "Run a round"; your desk's underlines "Issuer".
