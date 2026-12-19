@@ -5,8 +5,19 @@ asset to up to 8 approved investors. Bids are sealed. A zero-knowledge proof set
 and **splits the tranche across several winners**. Losing bids are never revealed. Payment and delivery
 settle on-chain, and an auditor can still check every bid.
 
-> Status (Dec 19): contracts, circuits, settler, evidence script and the full story run on **testnet**.
-> The web app (4 views + "Run a whole round for me") is not built yet. See [What's unfinished](#whats-unfinished--honest-limits).
+**Live app (Stellar testnet): https://tranche-pi.vercel.app**
+
+## For judges: 2 minutes, no wallet
+
+| Where | What you see |
+|---|---|
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet. It creates fresh accounts with friendbot, deploys a fresh book from the wasm already on testnet, seals 8 bids (each with a Groth16 proof made in the page), refuses one unapproved wallet, proves the clearing, settles, and runs 8 checks. Every step links to stellar.expert. |
+| [Public round](https://tranche-pi.vercel.app/#/round/CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV/2) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No prices. |
+| Auditor | The judge run links here with its throwaway auditor key. It decrypts every bid and matches each one to its on-chain commitment. |
+| [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial / xBull / Albedo wallet), bid sealed, then run the settler and settle. |
+
+The site is static and holds no keys. Every key is generated in your browser, for testnet only
+(see [docs/decisions.md](docs/decisions.md)).
 
 ## Check it yourself
 
@@ -98,7 +109,7 @@ Latest ZK story round (round 2, 116 s end to end):
 | `finalize` | 39,537,972 | 0.1616 XLM |
 | `settle` | 6,329,549 | 0.0443 XLM |
 
-Settler clearing proof (Node, snarkjs): 865 ms. Bid proof (Node): about 0.3 s.
+Settler clearing proof (Node, snarkjs): 865 ms. Bid proof (Node): about 0.3 s. In the browser (headless Chromium, judge run on Dec 19): clearing proof 640 ms, and the whole judge run took 175 s with 8 of 8 checks passing.
 Circuits: `bid_validity` has 1,259 constraints and `clear` has 9,264.
 
 ## How to run
@@ -121,8 +132,8 @@ deploys fresh contracts. Env var names are in [.env.example](.env.example); `npm
 
 ## What's unfinished / honest limits
 
-- **Not built yet:** the web app (public round page, investor, issuer, auditor views, judge button)
-  and hosting.
+- In the browser desk, the settler and auditor keys live in the same localStorage as the issuer's, so
+  one person can try every role. In production they are separate parties.
 - Testnet only and unaudited. tTBILL and demo USDC are test assets that this project issues itself.
 - The allowlist is not real KYC (it sits behind `is_eligible`, so an identity registry can replace it).
 - **The settler sees the bid openings** (as in QuietBook and Segel). Hiding bids from the settler needs
