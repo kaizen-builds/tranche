@@ -149,3 +149,19 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - The judge run no longer puts the throwaway auditor key in a link: it hands it to the auditor page
   through `sessionStorage` in the same tab. Old links with `?key=` are read once and the key is
   removed from the address bar.
+
+## Hardening after the third review
+
+- **Bad input never crashes a page.** `loadRound` checks the book address and round id first, and
+  turns the SDK's `Err(RoundNotFound)` into a plain message. A React error boundary catches anything
+  left, so a page shows an error, never a blank screen. The investor page now reads the book and round
+  from the URL like the round page does.
+- **Issuer form validation** (`roundInputProblem`): units are a whole number from 1 to 1,000,000,
+  the reserve is above 0, and the window is 1 to 10,080 minutes. The button stays off and says why.
+- **Mobile tables** stack into labelled cards below 760 px, so every column can be read.
+- **Demo time is stated as 2.5 to 3.5 minutes**, matching the measured browser runs (148 s and
+  200 s). The Node run is faster (118 to 136 s) because proving there is quicker.
+- **Saved evidence:** `evidence/verify-output.txt` and `evidence/e2e-testnet-fresh.txt`, each
+  with date and commit. Added `SECURITY.md`.
+- **Market figure** updated to Stellar's Q3 2026 number ($4.12B on Sep 30). We still have no named
+  issuer, pilot or user quote, and the page says so.
