@@ -82,7 +82,7 @@ export function Home() {
             <a className="button ghost big" href={lastRound}>See the latest showcase round</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
-            2½ to 3½ minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
+            2½ to 4 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
             or keys needed.
           </p>
         </div>
@@ -178,7 +178,7 @@ export function Home() {
       </section>
 
       <section className="closer" data-reveal>
-        <h2>See it settle in about three minutes.</h2>
+        <h2>See it settle in a few minutes.</h2>
         <p>Fresh accounts, real proofs, real settlement, all from this tab.</p>
         <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
       </section>

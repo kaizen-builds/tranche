@@ -2,7 +2,7 @@ First submission build of Tranche for Stellar Hacks: Full Orbit. Stellar **testn
 
 **What it does:** up to 8 approved investors place sealed bids. A Groth16 proof (Circom, BN254) shows the uniform clearing price and fills follow the rule. The proof is verified on-chain by Soroban, and losing bids are never published. An auditor can decrypt every bid and check it against its on-chain commitment.
 
-**Try it:** https://tranche-pi.vercel.app, then "Run a round" (2.5 to 3.5 minutes in the browser, no wallet). The Auditor page works with no setup on a public demo book.
+**Try it:** https://tranche-pi.vercel.app, then "Run a round" (2.5 to 4 minutes in the browser, no wallet). The Auditor page works with no setup on a public demo book.
 
 **Canonical testnet deployment**
 - tranche_book `CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574`

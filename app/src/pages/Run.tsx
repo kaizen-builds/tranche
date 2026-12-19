@@ -98,11 +98,11 @@ export function Run() {
     state !== "running" ? null
       : finalized ? 10
         : opened ? Math.max(5, Math.round((opened.at + (BIDDING_SECS + 6) * 1000 - now) / 1000) + 30)
-          : Math.max(40, 90 - elapsed) + BIDDING_SECS + 30;
+          : null; // before the round opens, setup time depends on testnet and the machine: no fake countdown
 
   return (
     <>
-      <PageHead n="Judge mode" label="2½ to 3½ minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
+      <PageHead n="Judge mode" label="2½ to 4 minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
         made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
         proof sets one fair price and everything settles on-chain, with 10 checks you can click through.
@@ -123,7 +123,7 @@ export function Run() {
             <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
             <p className="fine">
               Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
-              tab open for 2½ to 3½ minutes (measured: 148 s and 200 s on two runs; it depends on testnet and your machine).
+              tab open for 2½ to 4 minutes (six measured runs took 140 to 219 s; it depends on testnet and your machine).
             </p>
           </div>
         </section>
@@ -143,7 +143,7 @@ export function Run() {
               <span className={`pulse ${state}`} />
               <b>{state === "running" ? STAGES[Math.max(0, activeIdx)].label + "…" : state === "done" ? "Round settled" : "Stopped"}</b>
               <span className="mono dim"><Clock size={15} /> {elapsed}s</span>
-              {left !== null && <span className="mono dim">about {left}s left</span>}
+              {state === "running" && (left !== null ? <span className="mono dim">about {left}s left</span> : <span className="mono dim">setting up; about {BIDDING_SECS + 36}s more once the round opens</span>)}
               {closeLeft !== null && closeLeft > 0 && state === "running" && (
                 <span className="countdown mono">bidding closes in {closeLeft}s</span>
               )}
