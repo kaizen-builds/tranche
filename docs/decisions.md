@@ -75,6 +75,7 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - Known liveness limit (Zk mode): if a bidder encrypts a wrong opening to the settler, the settler
   can't prove clearing (every active commitment must open), and the round ends via
   `cancel_expired` with full refunds. Verifiable encryption would fix this; that is future work.
+  (Fixed later the same day: see "Verifiable encryption" below.)
 
 ## 2026-12-19: Testnet
 
@@ -111,3 +112,40 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   through Stellar Wallets Kit (Varial, xBull, Albedo…). In production the settler and auditor are
   separate parties. Here they share a browser only so one person can try every role.
 - The site uses hash routing, so it can be served as static files from any host.
+
+## 2026-12-19: Verifiable encryption
+
+- **Bids are encrypted with Baby Jubjub ECDH + a Poseidon keystream, not libsodium sealed boxes.**
+  `ct = (E.x, E.y, price + K0, qty + K1, salt + K2)` with `E = r·Base8`, `S = r·PK`,
+  `Ki = Poseidon(S.x, S.y, i)`. The brief asked for sealed boxes. They can't be checked inside a
+  circuit, so a bidder could post a ciphertext that doesn't open, which blocked clearing (the liveness
+  limit above). `bid_validity.circom` now also proves that both ciphertexts encrypt exactly the
+  committed opening to the book's settler and auditor keys.
+- Public keys are 64 bytes (x || y) in `Config`; ciphertexts are 160 bytes. The contract checks every
+  32-byte element is `< r` and passes keys and ciphertexts as public inputs: 6 → 20. The circuit
+  checks each key is on the curve.
+- Compiled with `--O2`: 17,749 constraints at the default level, 8,433 with `--O2`, so the existing
+  2^14 Powers of Tau still fits. Only `bid_validity` got a new phase-2 setup; `clear.zkey` and
+  `verifier_clear` are unchanged.
+- Cost: `submit_bid` went from about 30.8M to 36.1M CPU instructions (of 100M). A bid proof takes
+  about 0.9 s in Node.
+- Canonical contracts were redeployed on testnet (new book, verifiers and tTBILL; the demo USDC asset
+  is the same). Round 1 of the new book was a failed first run (only 4 bids landed before close);
+  the settler cleared and settled it normally, which also exercised the new decryption.
+
+## 2026-12-19: Faster, stricter demo run
+
+- The story now seals and proves all 9 bids **while the contracts deploy** (a bid needs only the
+  bidder, the round id and the two public keys), deploys the verifiers from the settler account in
+  parallel with the issuer's deploys, and opens the round only once the bids are ready. The bidding
+  window is 75 s in Node and 80 s in the browser (9 transactions of about 5 s each, plus margin).
+  Canonical run: 164 s → 118 s.
+- Two new refusal checks (`DuplicateBid` before close, `RoundClosed` after close), both by
+  simulation.
+- **The tamper check is now a real failed transaction**, not only a simulation: the settler sends
+  `finalize` with one unit moved from D to E and the real proof, with footprint and fees taken from
+  simulating the honest call (both touch the same storage). It lands as FAILED on testnet, and the
+  round stays Open. The run now has 10 checks.
+- The judge run no longer puts the throwaway auditor key in a link: it hands it to the auditor page
+  through `sessionStorage` in the same tab. Old links with `?key=` are read once and the key is
+  removed from the address bar.

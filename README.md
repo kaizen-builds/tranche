@@ -3,37 +3,67 @@
 [![CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml)
 [![testnet](https://img.shields.io/badge/Stellar%20testnet-live-1d4ed8)](https://tranche-pi.vercel.app)
 [![evidence](https://img.shields.io/badge/npm%20run%20verify-19%2F19%20checks-0f7b4f)](#check-it-yourself)
+[![tests](https://img.shields.io/badge/tests-79%20passing-0f7b4f)](#tests)
 [![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
 
-**Confidential book-building for tokenized real-world assets on Stellar.** An issuer sells one tranche of an
-asset to up to 8 approved investors. Bids are sealed. A zero-knowledge proof sets **one fair clearing price**
-and **splits the tranche across several winners**. Losing bids are never revealed. Payment and delivery
-settle on-chain, and an auditor can still check every bid.
+**Sell a slice of a tokenized asset to many approved investors at one fair price, without anyone seeing
+the book.** Bids are sealed. A zero-knowledge proof sets one clearing price and splits the tranche
+across several winners. Losing bids are never published. Payment and delivery settle on Stellar, and an
+auditor can still open and check every bid.
 
-**Live app (Stellar testnet): https://tranche-pi.vercel.app**
+**Who it's for:** an issuer, or the placement desk working for one, selling a tranche of a tokenized
+fund, T-bill or debt issue to a short list of approved investors. See the
+[market page](https://tranche-pi.vercel.app/#/market) for the buyer, sourced Stellar RWA numbers and an
+honest view of what we haven't proven yet.
 
-## For judges: 2 minutes, no wallet
+| | |
+|---|---|
+| Live app (Stellar testnet) | **https://tranche-pi.vercel.app** |
+| One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): about 2½ minutes in your browser (148 s measured), 10 checks |
+| Latest round on testnet | [Round 5, public view](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) |
+| Check it from a terminal | `npm install && npm run verify` (read-only, 19 checks against testnet) |
+| Code | [contracts](contracts/) · [circuits](circuits/) · [settler](settler/) · [app](app/) · [threat model](docs/threat-model.md) · [design log](docs/decisions.md) |
+
+![The judge run in the browser](docs/img/run.png)
+
+## For judges
 
 | Where | What you see |
 |---|---|
-| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet. It creates fresh accounts with friendbot, deploys a fresh book from the wasm already on testnet, seals 8 bids (each with a Groth16 proof made in the page), refuses one unapproved wallet, proves the clearing, settles, and runs 8 checks. Every step links to stellar.expert. |
-| [Public round](https://tranche-pi.vercel.app/#/round/CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV/2) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No prices. |
-| Auditor | The judge run links here with its throwaway auditor key. It decrypts every bid and matches each one to its on-chain commitment. |
-| [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial / xBull / Albedo wallet), bid sealed, then run the settler and settle. |
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 9 bids sealed with Groth16 proofs made in the page, one unapproved wallet refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
+| [Public round](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
+| Auditor | The judge run's result card opens it with that run's throwaway key (handed over inside your tab, never in a link). It decrypts every bid and matches each to its on-chain commitment. |
+| [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
 
-The site is static and holds no keys. Every key is generated in your browser, for testnet only
-(see [docs/decisions.md](docs/decisions.md)).
+The site is static and holds no keys. Every key is generated in your browser, for testnet only.
+
+| The result | The auditor |
+|---|---|
+| ![Result card: 10 of 10 checks](docs/img/verdict.png) | ![Auditor view: every bid decrypted and matched](docs/img/auditor.png) |
 
 ## Check it yourself
 
+From a clean clone (Node ≥ 22.12, nothing else):
+
 ```bash
+git clone https://github.com/kaizen-builds/tranche && cd tranche
 npm install
-npm run verify        # re-checks the testnet deployment and the latest story round (read-only)
+npm run verify        # read-only: re-checks the testnet deployment and round 5 (19 checks)
 npm run test:tamper   # a real Groth16 proof verifies on testnet; one flipped public input is rejected
-npm run e2e           # runs the whole story on testnet in ZK mode (~2 min, fresh accounts via friendbot)
+npm run e2e -- --fresh  # the whole story on testnet with fresh contracts, about 2 minutes (needs only friendbot)
 ```
 
 Latest `npm run verify` on testnet: **19 checks passed, 0 failed**.
+
+## Tests
+
+`npm test` runs 79 tests, and CI runs them on every push plus `npm run verify` against testnet:
+
+| Suite | Count | What |
+|---|---|---|
+| TypeScript (`npm run test:js`) | 36 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging |
+| Circuits (`npm run test:circuits`) | 10 | valid bids prove; invalid bids, wrong ciphertexts, wrong keys, tampered clearing and skipped tie order can't be proven |
+| Rust (`npm run test:rust`) | 33 | contract rules (eligibility, close, duplicate, full, refunds, claim, cancel, TTL), public-input wiring, real proofs on the verifier |
 
 ## The story (what `npm run e2e` does)
 
@@ -68,8 +98,10 @@ auditor decrypts bid D with the auditor key and checks it against its on-chain c
   The contract derives `addr_field` from the authenticated bidder, so a commitment can't be replayed by
   another account.
 - **Bid:** the investor proves with `bid_validity.circom` that C opens to a bid with price ≥ reserve,
-  1 ≤ qty ≤ supply and price × qty ≤ escrow. The opening is encrypted (libsodium sealed box) to the
-  settler and to the auditor; both ciphertexts go into the `BidSealed` event.
+  1 ≤ qty ≤ supply and price × qty ≤ escrow, **and that the two ciphertexts posted with it encrypt
+  exactly that bid to the settler's and the auditor's keys** (Baby Jubjub ECDH + Poseidon keystream,
+  checked inside the circuit). So every accepted bid can be opened by the settler and the auditor.
+  Both ciphertexts go into the `BidSealed` event.
 - **Clearing rule** (implemented three times, in [TS](packages/clearing/src/index.ts),
   [Rust](contracts/tranche_book/src/clearing.rs) and [Circom](circuits/clear.circom), and checked
   against the same [vectors](vectors/clearing.json)): p* is the highest bid price at which demand reaches
@@ -86,70 +118,86 @@ auditor decrypts bid D with the auditor key and checks it against its on-chain c
 
 | Contract | ID |
 |---|---|
-| `tranche_book` | [`CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV`](https://stellar.expert/explorer/testnet/contract/CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV) |
-| `verifier_bid` | [`CDOM6ZQORY7A3NR7ZPIEKZGY7S7VGJRU4KKIBQCZGDU4DL5AVH4TVD4B`](https://stellar.expert/explorer/testnet/contract/CDOM6ZQORY7A3NR7ZPIEKZGY7S7VGJRU4KKIBQCZGDU4DL5AVH4TVD4B) |
-| `verifier_clear` | [`CBGOM5ZFYKOFQBZ4YZKRI4KZJ6J6SKBGI6BTNZ5PVXZHPKVA5XPMPASZ`](https://stellar.expert/explorer/testnet/contract/CBGOM5ZFYKOFQBZ4YZKRI4KZJ6J6SKBGI6BTNZ5PVXZHPKVA5XPMPASZ) |
+| `tranche_book` | [`CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574`](https://stellar.expert/explorer/testnet/contract/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574) |
+| `verifier_bid` | [`CCL3IOPF4LFAMJ6ZY4JE2FXRPUOMTV67HSELMVQ5AUJFZGOK2JZFPZUO`](https://stellar.expert/explorer/testnet/contract/CCL3IOPF4LFAMJ6ZY4JE2FXRPUOMTV67HSELMVQ5AUJFZGOK2JZFPZUO) |
+| `verifier_clear` | [`CBMACGUUKZZ2ZIK4PPLTUZAXT3UOUHJSJFXFKG2CK55VAK7PJ6O3DFVH`](https://stellar.expert/explorer/testnet/contract/CBMACGUUKZZ2ZIK4PPLTUZAXT3UOUHJSJFXFKG2CK55VAK7PJ6O3DFVH) |
 | `usdc` | [`CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI`](https://stellar.expert/explorer/testnet/contract/CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI) |
-| `tTBILL` | [`CBJCXHGSASSNRFPBPAZFSWHHMOFVPLZ35NCT6S3UNTN4DWE5BASSE3JL`](https://stellar.expert/explorer/testnet/contract/CBJCXHGSASSNRFPBPAZFSWHHMOFVPLZ35NCT6S3UNTN4DWE5BASSE3JL) |
+| `tTBILL` | [`CACUQ7SFD2I3XNS36V75KPL6J4QWR4GHIWBPHJCFVLWOF642YF3KYHUT`](https://stellar.expert/explorer/testnet/contract/CACUQ7SFD2I3XNS36V75KPL6J4QWR4GHIWBPHJCFVLWOF642YF3KYHUT) |
 
-Latest ZK story round (round 2, 116 s end to end):
+Latest ZK story round (round 5, 118 s end to end, 10 of 10 checks):
 
 | Step | Tx |
 |---|---|
-| create_round | [`84565cacdfa45e27…`](https://stellar.expert/explorer/testnet/tx/84565cacdfa45e275a1c0b7863dbac07411fb849ce0fb549b42a78ef30f554fb) |
-| set_eligible | [`2cb82ddb8a298527…`](https://stellar.expert/explorer/testnet/tx/2cb82ddb8a298527e88ab6e3846d2808ebf0c4c7b7faf37ab6cb464224c2d68f) |
-| submit_bid | [`7d45595a7b897658…`](https://stellar.expert/explorer/testnet/tx/7d45595a7b897658e841b30950bf2089b9c4e1504105594a3362fa2013c7a853) |
-| finalize | [`1eaa60e7c76ea734…`](https://stellar.expert/explorer/testnet/tx/1eaa60e7c76ea734259c3526a2800a54bdb3ea940adc7f92272d39ed707cd5cb) |
-| settle | [`b73ac4c28e26c3dd…`](https://stellar.expert/explorer/testnet/tx/b73ac4c28e26c3ddabcbd9fd5f67cd48bdd14c985186fe01c788b3187ed1f21e) |
+| create_round | [`7f52c9debd20f717…`](https://stellar.expert/explorer/testnet/tx/7f52c9debd20f7174d1f616e6c8a8eff9662bb6cca408ffcf4db5495287b5c42) |
+| set_eligible | [`ffdf419d2973cd28…`](https://stellar.expert/explorer/testnet/tx/ffdf419d2973cd28164d25f6528f5792cc59b89535904d43e66b73aecde811e2) |
+| submit_bid (first of 8) | [`bcc187072818bb32…`](https://stellar.expert/explorer/testnet/tx/bcc187072818bb325c8d8b2a0f90d329b9cf62c64b734d9843a65583921bd07b) |
+| **finalize with a tampered allocation (FAILED on purpose)** | [`22dd89b72011be02…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) |
+| finalize (real proof, real allocation) | [`e504fbf4ddb55f1c…`](https://stellar.expert/explorer/testnet/tx/e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93) |
+| settle | [`542a1f9887302728…`](https://stellar.expert/explorer/testnet/tx/542a1f9887302728de2fee07c74d59c6be91b53b0c10a6ab314634160808e402) |
 
 ## Measured (testnet, latest ZK run)
 
 | Call | CPU instructions (of 100M) | Fee |
 |---|---|---|
-| `create_round` | 1,957,006 | 0.2771 XLM |
-| `set_eligible` | 1,499,793 | 0.5019 XLM |
-| `submit_bid` | 30,813,322 | 0.2627 XLM |
-| `finalize` | 39,537,972 | 0.1616 XLM |
-| `settle` | 6,329,549 | 0.0443 XLM |
+| `create_round` | 1,966,893 | 0.2803 XLM |
+| `set_eligible` | 1,500,091 | 0.5077 XLM |
+| `submit_bid` | 36,102,418 | 0.2660 XLM |
+| `finalize` | 39,555,728 | 0.1636 XLM |
+| `settle` | 6,333,129 | 0.0448 XLM |
 
-Settler clearing proof (Node, snarkjs): 865 ms. Bid proof (Node): about 0.3 s. In the browser (headless Chromium, judge run on Dec 19): clearing proof 640 ms, and the whole judge run took 175 s with 8 of 8 checks passing.
-Circuits: `bid_validity` has 1,259 constraints and `clear` has 9,264.
+`submit_bid` verifies a Groth16 proof with 20 public inputs (the bid, both keys and both
+ciphertexts). `finalize` verifies one with 28.
+
+Proving (Node, snarkjs): bid proof about 0.9 s, all 9 bids in parallel 6.4 s, clearing proof about
+0.6 s. Circuits: `bid_validity` has 8,433 constraints (compiled with `--O2`) and `clear` has 9,264.
+Whole story: 118 s on the canonical book, 131 s with every contract deployed fresh (`--fresh`).
+In the browser (headless Chromium, Dec 19): the whole judge run took 148 s with 10 of 10 checks, all 9 bid proofs made in the tab.
 
 ## How to run
 
-Prerequisites: Node ≥ 22.12. To rebuild contracts: Rust with the `wasm32v1-none` target and Stellar CLI
-30.0.1. To rebuild circuits: circom 2.2.x. Built wasm, zkeys and verification keys are committed, so
-neither is needed just to run the demo.
+Prerequisites: Node ≥ 22.12. That's all for running and checking: built circuits (wasm, zkeys,
+verification keys) are committed, and the contract wasm is already on testnet. To rebuild contracts:
+Rust with the `wasm32v1-none` target and Stellar CLI 30.0.1. To rebuild circuits: circom 2.2.x.
 
 ```bash
 npm install
-npm run e2e                     # the story on testnet, ZK mode (needs only friendbot)
-npm run e2e -- --fresh          # same, deploying a fresh set of contracts first
-npm run e2e:reveal              # reveal-mode fallback
-npm test                        # TS + Rust + circuit tests
+npm run verify                  # read-only evidence check (19 checks)
+npm run e2e -- --fresh          # the story on testnet, ZK mode, fresh contracts (needs only friendbot)
+npm run e2e:reveal -- --fresh   # reveal-mode fallback
+npm test                        # TS + Rust + circuit tests (Rust needs cargo)
 TRANCHE_NETWORK=local npm run e2e   # against `stellar container start local --limits testnet`
 ```
 
-`npm run e2e` uses the canonical deployment when `.env.testnet` (demo keys) is present, and otherwise
-deploys fresh contracts. Env var names are in [.env.example](.env.example); `npm run deploy` generates them.
+Plain `npm run e2e` runs on the canonical book when its demo keys (`.env.testnet`, never committed)
+are present, and otherwise deploys fresh contracts. Env var names are in [.env.example](.env.example).
 
 ## What's unfinished / honest limits
 
 - In the browser desk, the settler and auditor keys live in the same localStorage as the issuer's, so
   one person can try every role. In production they are separate parties.
 - Testnet only and unaudited. tTBILL and demo USDC are test assets that this project issues itself.
-- The allowlist is not real KYC (it sits behind `is_eligible`, so an identity registry can replace it).
-- **The settler sees the bid openings**. Hiding bids from the settler needs
-  MPC; that is future work.
-- In ZK mode, a bidder who encrypts a wrong opening blocks proving. That round then ends via
-  `cancel_expired` with full refunds. Verifiable encryption would fix this.
+- **KYC is manual:** the issuer approves addresses by hand after its own off-chain checks. The allowlist
+  sits behind `is_eligible`, so an identity registry or a KYC partner can replace it. Not built yet.
+- **No users yet:** no pilots, interviews or letters. The market page says so.
+- **The settler sees the bid openings** after close. It can't change the result (the clearing proof
+  binds it), and verifiable encryption guarantees it can open every accepted bid. Hiding bids from
+  the settler too needs MPC or threshold decryption; that is future work.
+- **Settler liveness:** if the settler never finalizes, `cancel_expired` refunds everyone after
+  `settle_by`, but the round doesn't clear.
+- **The judge run's auditor key is demo grade:** a throwaway key made in your tab and handed to the
+  auditor page through sessionStorage. A real auditor keeps the key offline.
+- **The encryption scheme** (Baby Jubjub ECDH + Poseidon keystream) is the standard in-circuit pattern
+  but hasn't been reviewed externally. See [docs/threat-model.md](docs/threat-model.md).
 - Local trusted setup ([circuits/setup.sh](circuits/setup.sh)). **Production needs a public ceremony.**
 - The escrow amount reveals an upper bound on price × qty (escrow is rounded up to 50 USDC buckets).
 - N = 8 slots, fixed. Bids are submitted one by one (each takes the next slot).
 
 ## Credits and licenses
 
-Apache-2.0. circomlib (Poseidon, comparators), snarkjs, OpenZeppelin Contracts for Stellar (`tTBILL`),
-SDF's `soroban-poseidon`. The Groth16 verifier is an independent implementation following the structure
-of Nethermind's stellar-private-payments verifier and snarkjs' verifier template. Design notes and
-deviations from the build brief: [docs/decisions.md](docs/decisions.md).
+Tranche's own code is [Apache-2.0](LICENSE). It builds on circomlib, circomlibjs and snarkjs
+(GPL-3.0; so the compiled circuits and the built web app are distributed under GPL-3.0 terms),
+OpenZeppelin Contracts for Stellar (MIT, `tTBILL`), and SDF's `soroban-sdk` and `soroban-poseidon`
+(Apache-2.0). Details in [NOTICE](NOTICE). The Groth16 verifier is an independent implementation
+following the structure of Nethermind's stellar-private-payments verifier and snarkjs' verifier
+template; no code was copied. Design notes and deviations from the build brief:
+[docs/decisions.md](docs/decisions.md). Submission notes: [docs/submission.md](docs/submission.md).
