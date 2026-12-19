@@ -54,7 +54,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
       const h = window.location.hash;
       if (!h.startsWith("#/auditor")) return;
       const v = auditorFromQuery(new URLSearchParams(h.split("?")[1] ?? ""), first);
-      setBookState(v.book);
+      setBookState((cur) => { if (cur !== v.book) setTyped((t) => { if (t && t.key && t.book === cur) setDropped(true); return t; }); return v.book; });
       setRoundState(v.round);
     };
     window.addEventListener("popstate", sync);
@@ -63,6 +63,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
   }, []);
   // Typing updates the address in place; a preset is a new history entry, so back returns to the last book.
   const show = (b: string, r: string, push: boolean) => {
+    noteDrop(b);
     setBookState(b);
     setRoundState(r);
     const want = auditorHash(b, r);
@@ -75,9 +76,15 @@ export function Auditor({ query }: { query: URLSearchParams }) {
   const saved = auditorKeyFor(book);
   const filled = !(typed && typed.book === book);
   const key = filled ? saved : typed!.key;
-  const setKey = (k: string) => setTyped({ book, key: k });
+  const setKey = (k: string) => { setDropped(false); setTyped({ book, key: k }); };
+  // A typed key belongs to one book. If the book changes, say the key was cleared instead of doing it silently.
+  const [dropped, setDropped] = useState(false);
+  function noteDrop(nextBook: string) {
+    if (typed && typed.key && typed.book !== nextBook && typed.book === book) setDropped(true);
+  }
   // Picking a book always refills its saved key and clears any old error, even if it is already selected.
   const pick = (c: { book: string; round: number }) => {
+    noteDrop(c.book);
     setTyped(null);
     setError(null);
     show(c.book, String(c.round), !sameAuditorView({ book: c.book, round: String(c.round) }, { book, round }));
@@ -176,6 +183,11 @@ export function Auditor({ query }: { query: URLSearchParams }) {
           </div>
           {!filled && saved && key !== saved && (
             <p className="fine"><button className="ghost small" onClick={() => { setTyped(null); setError(null); }}>Use the saved key for this book</button></p>
+          )}
+          {dropped && !(typed && typed.book === book) && (
+            <p className="blocked keydropped" role="status">
+              The key you typed was for the other book, so it was cleared. Each key opens only its own book. Paste it again if it is for this one.
+            </p>
           )}
           <p className="fine"><Shield size={13} /> {key && filled ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
           {ignored.length > 0 && <p className="blocked">The link's {ignored.join(" and ")} {ignored.length > 1 ? "were" : "was"} not valid, so the page opened {opts[0].label.toLowerCase()} instead.</p>}
