@@ -52,7 +52,9 @@ export function Run({ query }: { query: URLSearchParams }) {
     };
   }, [state]);
   useEffect(() => {
-    logEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // Follow the newest step inside the log box only; never move the page itself.
+    const box = logEnd.current?.closest(".log") as HTMLElement | null;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [steps.length]);
 
   async function start() {

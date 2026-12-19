@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { commitment, fromHex, keypairFromSeed, openSealed, toBytes32 } from "@tranche/core";
 import { readSealedBids } from "@tranche/settler";
 import { DEPLOYMENT } from "../lib/env.ts";
@@ -83,6 +83,9 @@ export function Auditor({ query }: { query: URLSearchParams }) {
     show(c.book, String(c.round), !sameAuditorView({ book: c.book, round: String(c.round) }, { book, round }));
   };
   const [rows, setRows] = useState<Row[] | null>(null);
+  // After a check, bring the result into view (it sits below the form).
+  const resultRef = useRef<HTMLElement>(null);
+  useEffect(() => { if (rows) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [rows]);
   const [price, setPrice] = useState<bigint | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -191,7 +194,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
       </section>
 
       {rows && (
-        <section data-reveal>
+        <section data-reveal ref={resultRef}>
           <Stats
             items={[
               { label: "Bids opened", value: `${rows.length}`, sub: "from on-chain events" },
