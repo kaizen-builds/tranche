@@ -49,6 +49,10 @@ test("nav: showcase is underlined only for the showcase book", () => {
   assert.equal(navActive(["round", "COTHER", "1"], books), null);
   assert.equal(navActive(["auditor"], books), "auditor");
   assert.equal(navActive([], books), null);
+  // A judge run on the main book: its own round is "Run a round", the showcase stays "Showcase round".
+  const same = { main: BOOK, run: BOOK, runRound: 9, desk: null };
+  assert.equal(navActive(["round", BOOK, "9"], same), "run");
+  assert.equal(navActive(["round", BOOK, "5"], same), "round");
 });
 
 test("bidding status counts down and then says closed", () => {
@@ -56,4 +60,18 @@ test("bidding status counts down and then says closed", () => {
   assert.deepEqual(biddingStatus(1000, 1000, false), { open: false, label: "Bidding closed" });
   assert.deepEqual(biddingStatus(1000, 2000, true), { open: false, label: "Settled" });
   assert.equal(biddingStatus(100000, 0, false).label, "Bidding open · closes in 1d 3h");
+});
+
+test("auditor address carries book and round, never a key", async () => {
+  const { auditorHash, auditorFromQuery, sameAuditorView, stripSecrets } = await import("../src/lib/urlsafety.ts");
+  const book = "C" + "A".repeat(55);
+  const h = auditorHash(book, 5);
+  assert.equal(h, `#/auditor?book=${book}&round=5`);
+  assert.equal(stripSecrets("", h).removed, false);
+  const fb = { book: "C" + "B".repeat(55), round: "1" };
+  assert.deepEqual(auditorFromQuery(new URLSearchParams(h.split("?")[1]), fb), { book, round: "5", bad: [] });
+  assert.deepEqual(auditorFromQuery(new URLSearchParams(""), fb), { ...fb, bad: [] });
+  assert.deepEqual(auditorFromQuery(new URLSearchParams("book=nope&round=-2"), fb), { ...fb, bad: ["book", "round"] });
+  assert.ok(sameAuditorView({ book, round: "5" }, { book, round: "5" }));
+  assert.ok(!sameAuditorView({ book, round: "5" }, { book, round: "6" }));
 });

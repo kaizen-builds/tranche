@@ -8,7 +8,8 @@ import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound } from "../lib/book.ts";
 import { usdc, hex } from "../lib/format.ts";
 import type { Sandbox } from "../lib/sandbox-data.ts";
-import { useDesk } from "../lib/useDesk.ts";
+import { loadSandbox } from "../lib/sandbox-data.ts";
+import { auditorFromQuery, auditorHash, sameAuditorView } from "../lib/urlsafety.ts";
 import { Addr, ErrorNote, Tx, PageHead, Stats } from "../ui.tsx";
 import { Check, Cross, Shield } from "../icons.tsx";
 
@@ -37,19 +38,40 @@ function choices(sb: Sandbox | null): Choice[] {
 }
 
 export function Auditor({ query }: { query: URLSearchParams }) {
-  const { sb, notice } = useDesk();
+  // The desk is read as saved; a stale desk is cleared by the Issuer and Investor pages, not announced here.
+  const [sb] = useState(loadSandbox);
   const opts = choices(sb);
-  const [first] = useState(() => opts[0]);
-  const [book, setBook] = useState(query.get("book") ?? first.book);
-  const [round, setRound] = useState(query.get("round") ?? String(first.round));
+  const [first] = useState(() => ({ book: opts[0].book, round: String(opts[0].round) }));
+  // Book and round live in the address (so back, forward and shared links restore them). The key never does.
+  const fromUrl = auditorFromQuery(query, first);
+  const [book, setBookState] = useState(fromUrl.book);
+  const [round, setRoundState] = useState(fromUrl.round);
+  const [ignored] = useState(fromUrl.bad);
+  // Back, forward or an edited address: follow it.
+  useEffect(() => {
+    const v = auditorFromQuery(query, first);
+    if (!sameAuditorView(v, { book, round })) { setBookState(v.book); setRoundState(v.round); }
+  }, [query.toString()]);
+  // Typing updates the address in place; a preset is a new history entry, so back returns to the last book.
+  const show = (b: string, r: string, push: boolean) => {
+    setBookState(b);
+    setRoundState(r);
+    const want = auditorHash(b, r);
+    if (window.location.hash !== want) history[push ? "pushState" : "replaceState"](null, "", want);
+  };
+  const setBook = (b: string) => show(b, round, false);
+  const setRound = (r: string) => show(book, r, false);
   // The key follows the book: each key opens only its own book. A typed key wins until the book changes.
   const [typed, setTyped] = useState<{ book: string; key: string } | null>(null);
+  const saved = auditorKeyFor(book);
   const filled = !(typed && typed.book === book);
-  const key = filled ? auditorKeyFor(book) : typed!.key;
+  const key = filled ? saved : typed!.key;
   const setKey = (k: string) => setTyped({ book, key: k });
+  // Picking a book always refills its saved key and clears any old error, even if it is already selected.
   const pick = (c: { book: string; round: number }) => {
-    setBook(c.book);
-    setRound(String(c.round));
+    setTyped(null);
+    setError(null);
+    show(c.book, String(c.round), !sameAuditorView({ book: c.book, round: String(c.round) }, { book, round }));
   };
   const [rows, setRows] = useState<Row[] | null>(null);
   const [price, setPrice] = useState<bigint | null>(null);
@@ -140,8 +162,11 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={isMain ? "the main book's key is private" : "64 hex characters"} /></label>
             <button className="primary" disabled={busy || !key} onClick={open}>{busy ? "Decrypting…" : "Decrypt and check"}</button>
           </div>
+          {!filled && saved && key !== saved && (
+            <p className="fine"><button className="ghost small" onClick={() => { setTyped(null); setError(null); }}>Use the saved key for this book</button></p>
+          )}
           <p className="fine"><Shield size={13} /> {key && filled ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
-          {notice && <p className="blocked">{notice}</p>}
+          {ignored.length > 0 && <p className="blocked">The link's {ignored.join(" and ")} {ignored.length > 1 ? "were" : "was"} not valid, so the page opened {opts[0].label.toLowerCase()} instead.</p>}
           <ErrorNote error={error} />
         </div>
         <div className="explain">

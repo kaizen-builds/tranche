@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/:page(run|round|issuer|invest|investor|auditor|market)", "destination": "/#/:page", "permanent": false },
+    { "source": "/:page(run|round|issuer|invest|investor|auditor|market)/:rest*", "destination": "/#/:page", "permanent": false }
+  ]
+}

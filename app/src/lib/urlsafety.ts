@@ -47,11 +47,12 @@ export type NavKey = "run" | "round" | "issuer" | "invest" | "auditor" | "market
  * Which nav item is current. "Showcase round" is underlined only for the showcase (main) book: a round
  * page for your own judge run belongs to "Run a round", and one for your own desk to "Issuer".
  */
-export function navActive(path: string[], books: { main: string; run?: string | null; desk?: string | null }): NavKey {
-  const [first, book] = path;
+export function navActive(path: string[], books: { main: string; run?: string | null; runRound?: number | null; desk?: string | null }): NavKey {
+  const [first, book, id] = path;
   if (first !== "round") return (["run", "issuer", "invest", "auditor", "market"] as const).find((k) => k === first) ?? null;
+  // Your own judge run's round belongs to "Run a round", even when it was made on the main book.
+  if (book && book === books.run && (books.runRound == null || String(books.runRound) === id || books.run !== books.main)) return "run";
   if (!book || book === books.main) return "round";
-  if (book === books.run) return "run";
   if (book === books.desk) return "issuer";
   return null;
 }
@@ -64,4 +65,37 @@ export function biddingStatus(closeAt: number, nowSec: number, settled: boolean)
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   const left = d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${String(sec).padStart(2, "0")}s`;
   return { open: true, label: `Bidding open · closes in ${left}` };
+}
+
+// ---- Auditor address: book and round live in the link, the key never does ----
+
+const BOOK = /^C[A-Z2-7]{55}$/;
+
+/** The auditor page's address for a book and round. Never carries a key. */
+export function auditorHash(book: string, round: string | number): string {
+  const q = new URLSearchParams();
+  if (book) q.set("book", book);
+  if (String(round)) q.set("round", String(round));
+  const s = q.toString();
+  return `#/auditor${s ? `?${s}` : ""}`;
+}
+
+/**
+ * Reads book and round from the auditor page's query. A missing or malformed value falls back to the
+ * given default, and `bad` lists what was ignored so the page can say so.
+ */
+export function auditorFromQuery(query: URLSearchParams, fallback: { book: string; round: string }): { book: string; round: string; bad: string[] } {
+  const bad: string[] = [];
+  let book = query.get("book")?.trim() ?? "";
+  let round = query.get("round")?.trim() ?? "";
+  if (!book) book = fallback.book;
+  else if (!BOOK.test(book)) { bad.push("book"); book = fallback.book; }
+  if (!round) round = fallback.round;
+  else if (!/^[1-9]\d{0,8}$/.test(round)) { bad.push("round"); round = fallback.round; }
+  return { book, round, bad };
+}
+
+/** Same book and round? Used to decide whether the address needs updating, so typing never loops. */
+export function sameAuditorView(a: { book: string; round: string }, b: { book: string; round: string }): boolean {
+  return a.book === b.book && a.round === b.round;
 }

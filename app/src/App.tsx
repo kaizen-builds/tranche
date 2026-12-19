@@ -32,6 +32,14 @@ export interface Route {
   query: URLSearchParams;
 }
 
+/** "#/auditor/anything" is the auditor page: rewrite it to "#/auditor" (keeping book and round) in place. */
+function canonical() {
+  const h = window.location.hash.replace(/^#\/?/, "");
+  const [p, q = ""] = h.split("?");
+  const parts = p.split("/").filter(Boolean);
+  if (parts[0] === "auditor" && parts.length > 1) history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/auditor${q ? `?${q}` : ""}`);
+}
+
 function parse(): Route {
   const h = window.location.hash.replace(/^#\/?/, "");
   const [p, q = ""] = h.split("?");
@@ -90,12 +98,18 @@ function NotFound() {
 
 export function App() {
   const [scrubbed, setScrubbed] = useState(scrubAddress);
-  const [route, setRoute] = useState(parse);
+  const [route, setRoute] = useState(() => (canonical(), parse()));
   useEffect(() => {
+    let lastPath = parse().path.join("/");
     const on = () => {
       if (scrubAddress()) setScrubbed(true);
-      setRoute(parse());
-      window.scrollTo(0, 0); // every route change starts at the top
+      canonical();
+      const next = parse();
+      setRoute(next);
+      // A new page starts at the top. A change within the page (the auditor's book or round) keeps the scroll.
+      const p = next.path.join("/");
+      if (p !== lastPath) window.scrollTo(0, 0);
+      lastPath = p;
     };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
@@ -105,6 +119,7 @@ export function App() {
   const current = navActive(route.path, {
     main: DEPLOYMENT.contracts.tranche_book,
     run: loadLastRun()?.rec.contracts.tranche_book,
+    runRound: loadLastRun()?.rec.roundId,
     desk: loadSandbox()?.book,
   });
   let page;
