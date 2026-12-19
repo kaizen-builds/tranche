@@ -67,7 +67,7 @@ export function App() {
         </nav>
         <span className="net"><i />testnet</span>
       </header>
-      <main>{page}</main>
+      <main key={route.path.join("/")}>{page}</main>
       <footer className="foot">
         <span>Tranche · sealed book-building for tokenized assets · Stellar Hacks: Full Orbit</span>
         <span>

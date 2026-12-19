@@ -2,6 +2,7 @@ import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { Addr, Tx } from "../ui.tsx";
 import { go } from "../App.tsx";
 import { Tide, Spark } from "../Tide.tsx";
+import { CountUp, useReveal } from "../motion.tsx";
 
 const BOOK = [
   ["A", "1.02", 300, 300],
@@ -13,196 +14,162 @@ const BOOK = [
   ["G", "0.96", 100, 0],
   ["H", "0.95", 300, 0],
 ] as const;
+const DEMAND = 2350;
+const SUPPLY = 1000;
 
-function DemandChart() {
-  // Cumulative demand from the top of the book against the 1,000-unit tranche.
+function Book() {
+  // Cumulative demand from the top of the book, against the 1,000-unit tranche.
   let cum = 0;
-  const max = 2350;
   return (
-    <div className="chart" role="img" aria-label="Cumulative demand reaches the 1,000 unit supply at 0.99">
-      {BOOK.map(([name, price, qty, alloc]) => {
+    <div className="chart" data-reveal role="img" aria-label="Cumulative demand reaches the 1,000 unit supply at 0.99">
+      <div className="chead mono"><span>Bid</span><span>Demand, highest price first</span><span>Gets</span></div>
+      {BOOK.map(([name, price, qty, alloc], i) => {
         const from = cum;
         cum += qty;
-        const filled = alloc > 0;
         return (
-          <div className="crow" key={name}>
-            <span className="cprice mono">{price}</span>
+          <div className={`crow ${alloc === 0 ? "out" : alloc < qty ? "part" : ""}`} key={name} style={{ "--i": i } as React.CSSProperties}>
+            <span className="cprice mono"><b>{name}</b> {price}</span>
             <div className="ctrack">
-              <div className="cbar ghostbar" style={{ left: `${(from / max) * 100}%`, width: `${(qty / max) * 100}%` }} />
-              {filled && <div className="cbar fill" style={{ left: `${(from / max) * 100}%`, width: `${(alloc / max) * 100}%` }} />}
+              <div className="cbar ghostbar" style={{ left: `${(from / DEMAND) * 100}%`, width: `${(qty / DEMAND) * 100}%` }} />
+              {alloc > 0 && <div className="cbar fill" style={{ left: `${(from / DEMAND) * 100}%`, width: `${(alloc / DEMAND) * 100}%` }} />}
             </div>
-            <span className="cqty mono">{alloc > 0 ? `${alloc}` : "0"}</span>
+            <span className="cqty mono">{alloc}<i>/{qty}</i></span>
           </div>
         );
       })}
-      <div className="supplyline" style={{ left: `calc(1.2rem + 3.2rem + (100% - 2.4rem - 6.4rem) * ${1000 / max})` }}>
+      <div className="supplyline" style={{ left: `calc(1.4rem + 5rem + (100% - 2.8rem - 9rem) * ${SUPPLY / DEMAND})` }}>
         <span>supply 1,000</span>
       </div>
-      <p className="caption">
-        Cumulative demand from the highest price down. It reaches the 1,000-unit tranche at <b>0.99</b>, so D is the
-        marginal bid and gets a partial fill of 150. Everyone filled pays 0.99.
-      </p>
     </div>
   );
 }
 
+const STEPS = [
+  ["Open", "The issuer escrows 1,000 tTBILL in the book and approves who may bid."],
+  ["Seal", "Each browser commits to its bid, proves it valid in zero knowledge, and encrypts it to the settler and auditor."],
+  ["Clear", "The settler proves one uniform price and the fills. The contract checks the proof against the sealed bids."],
+  ["Settle", "Tokens to winners, USDC to the issuer, escrow change back. Losing bids stay sealed for good."],
+];
+
+const DIFF = [
+  ["One winner takes the lot", "Many winners share the tranche"],
+  ["Pay your own bid", "Everyone pays one clearing price"],
+  ["All or nothing", "Fair partial fill at the margin"],
+  ["Bids revealed after close", "Losing bids are never revealed"],
+];
+
 export function Home() {
+  useReveal("home");
   const costs = LATEST_RUN.costs ?? {};
-  const max = (k: string, f: string) => Math.max(...(costs[k] ?? []).map((c: any) => c[f] ?? 0));
+  const cpu = (k: string) => Math.max(...(costs[k] ?? []).map((c: any) => c.instructions ?? 0)) / 1e6;
   const tx = (kind: string) => LATEST_RUN.steps.find((s: any) => s.kind === kind)?.tx;
+  const lastRound = `#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`;
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow"><span>01 / 05</span> Primary issuance for tokenized funds and treasuries</p>
-          <h1>
-            Sell a slice of a real asset to many investors at <em>one fair price.</em>
+          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01</span> Primary issuance for tokenized assets</p>
+          <h1 className="rise" style={{ "--d": 1 } as React.CSSProperties}>
+            Many investors.<br />
+            <em>One fair price.</em>
           </h1>
-          <p className="lede">
-            Bids are sealed. A zero-knowledge proof sets the clearing price and splits the tranche across several
-            winners. Losing bids are never revealed, and an auditor can still check every one. Payment and delivery
-            settle on Stellar.
+          <p className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>
+            Sealed bids for a tranche of a real asset. A zero-knowledge proof sets the price and splits the fills, and
+            losing bids are never revealed.
           </p>
-          <div className="cta">
-            <button className="primary big" onClick={() => go("/run")}>Run a whole round for me →</button>
-            <a className="button ghost big" href={`#/round/${DEPLOYMENT.contracts.tranche_book}/${LATEST_RUN.roundId}`}>
-              See the last round on testnet
-            </a>
+          <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
+            <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
+            <a className="button ghost big" href={lastRound}>See the last round</a>
           </div>
-          <p className="fine">
-            About 2 minutes, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
-            or keys needed.
+          <p className="chips rise" style={{ "--d": 4 } as React.CSSProperties}>
+            <span>Stellar testnet</span><span>Groth16 · Circom</span><span>No wallet needed</span>
           </p>
         </div>
         <div className="hero-art">
           <Tide className="tide" />
-          <Spark style={{ left: "6%", top: "8%" }} />
-          <Spark style={{ right: "12%", bottom: "6%", width: 22 }} />
-          <i className="dot" style={{ left: "38%", top: "4%" }} />
-          <i className="dot sm" style={{ right: "4%", top: "14%" }} />
-          <i className="dot" style={{ left: "22%", bottom: "10%" }} />
-          <i className="dot sm" style={{ left: "8%", bottom: "26%" }} />
+          <Spark style={{ left: "6%", top: "10%" }} />
+          <Spark style={{ right: "12%", bottom: "8%", width: 22 }} />
+          <i className="dot" style={{ left: "38%", top: "6%" }} />
+          <i className="dot sm" style={{ right: "4%", top: "16%" }} />
+          <i className="dot sm" style={{ left: "10%", bottom: "18%" }} />
         </div>
       </section>
 
       <section className="bands" aria-label="Result of the latest round on testnet">
-        <div className="band b-bg"><span>Reserve</span><b>0.95 USDC</b><code>1,000 tTBILL offered</code></div>
-        <div className="band b-surface"><span>Bids sealed</span><b>8</b><code>0 prices ever published</code></div>
-        <div className="band b-primary"><span>Clearing price</span><b>0.99 USDC</b><code>one price for every winner</code></div>
-        <div className="band b-accent"><span>Filled</span><b>300 · 250 · 300 · 150</b><code>4 winners, D partial</code></div>
-        <div className="band b-ink"><span>Raised</span><b>990 USDC</b><code>settled on Stellar testnet</code></div>
+        <div className="band b-bg" data-reveal><span>Reserve</span><b><CountUp to={0.95} decimals={2} /> USDC</b></div>
+        <div className="band b-surface" data-reveal><span>Sealed bids</span><b><CountUp to={8} /></b></div>
+        <div className="band b-primary" data-reveal><span>Clearing price</span><b><CountUp to={0.99} decimals={2} /> USDC</b></div>
+        <div className="band b-accent" data-reveal><span>Filled</span><b><CountUp to={300} /> · <CountUp to={250} /> · <CountUp to={300} /> · <CountUp to={150} /></b></div>
+        <div className="band b-ink" data-reveal><span>Raised</span><b><CountUp to={990} /> USDC</b></div>
       </section>
 
-      <section className="split">
+      <section className="split" data-reveal>
         <div>
-          <p className="eyebrow"><span>02 / 05</span> The book</p>
-          <h2>Lagoon Treasury Fund, 1,000 tTBILL</h2>
-          <p>
-            Reserve 0.95 USDC. Eight approved investors bid; one unapproved wallet tries and is refused. Today this runs
-            on email and spreadsheets. Bidding in the open on-chain would leak every investor's demand and price.
+          <p className="eyebrow"><span>02</span> The book</p>
+          <h2>1,000 tTBILL, eight sealed bids</h2>
+          <p className="lede lede-sm">
+            Demand stacks up from the highest price. It meets the tranche at <b>0.99</b>, so A, B and C fill in full, D
+            gets the last 150, and everyone pays the same price.
           </p>
-          <table className="book">
-            <thead>
-              <tr><th>Investor</th><th>Price</th><th>Qty</th><th>Gets</th></tr>
-            </thead>
-            <tbody>
-              {BOOK.map(([n, p, q, a]) => (
-                <tr key={n} className={a === 0 ? "lost" : a < q ? "marginal" : ""}>
-                  <td>{n}</td><td className="mono">{p}</td><td className="mono">{q}</td>
-                  <td className="mono">{a}{a > 0 && a < q ? " (partial)" : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="fine">
-            On-chain, the public sees only the commitments, the clearing price and the allocations. No individual price
-            is ever published, not even a winner's. The issuer receives 990 USDC.
-          </p>
+          <p className="fine">On-chain, nobody sees a single price. Not even a winner's.</p>
         </div>
-        <DemandChart />
+        <Book />
       </section>
 
       <section>
-        <p className="eyebrow"><span>03 / 05</span> How it works</p>
-        <h2>Four steps, one fair price</h2>
+        <p className="eyebrow" data-reveal><span>03</span> How it works</p>
+        <h2 data-reveal>Four steps</h2>
         <ol className="steps">
-          <li>
-            <b>Issuer opens a round.</b> The tTBILL supply is escrowed in the <span className="mono">tranche_book</span>{" "}
-            contract; an allowlist says who may bid.
-          </li>
-          <li>
-            <b>Investors bid sealed.</b> The browser commits to price and quantity with Poseidon, proves in zero knowledge
-            that the bid is valid and fully covered by escrow, and encrypts the opening to the settler and the auditor.
-          </li>
-          <li>
-            <b>The settler proves the clearing.</b> One uniform price; everyone above it is filled, ties at the margin share
-            the remainder in submission order. The contract verifies the Groth16 proof against its own stored
-            commitments.
-          </li>
-          <li>
-            <b>Settlement.</b> tTBILL to winners, USDC to the issuer, escrow change back to everyone. The auditor can open
-            any bid and match it to its on-chain commitment.
-          </li>
+          {STEPS.map(([t, d], i) => (
+            <li key={t} data-reveal style={{ "--d": i } as React.CSSProperties}><b>{t}</b>{d}</li>
+          ))}
         </ol>
       </section>
 
-      <section>
-        <p className="eyebrow"><span>04 / 05</span> Why it is different</p>
-        <h2>What only Tranche does</h2>
-        <table className="compare">
-          <thead>
-            <tr><th>A typical sealed-bid auction</th><th>Tranche</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>One winner takes the whole lot</td><td>Many winners share the tranche</td></tr>
-            <tr><td>Winner pays their own bid, or the second price</td><td>Everyone filled pays one uniform clearing price</td></tr>
-            <tr><td>All or nothing</td><td>The marginal bid gets a deterministic partial fill</td></tr>
-            <tr><td>Built for trading or OTC</td><td>Built for primary issuance: allowlist, auditor view, on-chain settlement</td></tr>
-            <tr><td>Bids are often revealed after close</td><td>Losing bids are never revealed; a ZK proof shows the price and fills are right</td></tr>
-          </tbody>
-        </table>
-        <p className="pull">Most sealed auctions pick one winner. Tranche sells to many at one fair price.</p>
-      </section>
-
-      <section>
-        <p className="eyebrow"><span>05 / 05</span> Proof</p>
-        <h2>On testnet now</h2>
-        <div className="grid2">
-          <table className="table">
-            <thead><tr><th>Contract</th><th>Address</th></tr></thead>
-            <tbody>
-              {Object.entries(DEPLOYMENT.contracts).map(([k, v]) => (
-                <tr key={k}><td className="mono">{k}</td><td>{v && <Addr id={v} />}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <table className="table">
-            <thead><tr><th>Call (latest ZK round)</th><th>CPU (limit 100M)</th><th>Tx</th></tr></thead>
-            <tbody>
-              {["submit_bid", "finalize", "settle"].map((k) => (
-                <tr key={k}>
-                  <td className="mono">{k}</td>
-                  <td className="mono">{(max(k, "instructions") / 1e6).toFixed(1)}M</td>
-                  <td><Tx hash={tx(k)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="diff" data-reveal>
+        <div>
+          <p className="eyebrow"><span>04</span> Why it is different</p>
+          <h2>Most sealed auctions pick one winner.</h2>
         </div>
-        <p className="fine">
-          Costs come from the committed record of the latest ZK round; <span className="mono">npm run verify</span> in the
-          repository re-checks that round against testnet.
-        </p>
+        <div className="vs">
+          <div className="vs-head mono"><span>Typical sealed auction</span><span>Tranche</span></div>
+          {DIFF.map(([a, b]) => (
+            <div className="vs-row" key={a}><span>{a}</span><span>{b}</span></div>
+          ))}
+        </div>
       </section>
 
-      <section className="limits">
-        <h2>Honest limits</h2>
-        <ul>
-          <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
-          <li>The settler sees bid openings. Hiding them from the settler needs MPC.</li>
-          <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
-          <li>Escrow is rounded up to 50 USDC buckets, so it reveals a coarse upper bound on price × quantity. 8 slots.</li>
-        </ul>
+      <section>
+        <p className="eyebrow" data-reveal><span>05</span> On testnet</p>
+        <h2 data-reveal>Every call is real</h2>
+        <div className="stats">
+          {(["submit_bid", "finalize", "settle"] as const).map((k, i) => (
+            <div className="stat" key={k} data-reveal style={{ "--d": i } as React.CSSProperties}>
+              <span className="mono">{k}</span>
+              <b><CountUp to={cpu(k)} decimals={1} />M</b>
+              <small>CPU of 100M limit · <Tx hash={tx(k)} /></small>
+              <div className="meter"><i style={{ width: `${cpu(k)}%` }} /></div>
+            </div>
+          ))}
+        </div>
+        <p className="contracts" data-reveal>
+          {Object.entries(DEPLOYMENT.contracts).map(([k, v]) => v && <span key={k}><i className="mono">{k}</i> <Addr id={v} /></span>)}
+        </p>
+        <details className="limits" data-reveal>
+          <summary>Honest limits</summary>
+          <ul>
+            <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
+            <li>The settler sees bid openings. Hiding them from the settler needs MPC.</li>
+            <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
+            <li>Escrow is rounded up to 50 USDC buckets, so it shows a coarse upper bound on price × quantity. 8 slots.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section className="closer" data-reveal>
+        <h2>See it settle in two minutes.</h2>
+        <p>Fresh accounts, real proofs, real settlement, all from this tab.</p>
+        <button className="primary big" onClick={() => go("/run")}>Run a round for me <span className="arrow">→</span></button>
       </section>
     </>
   );
