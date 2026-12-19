@@ -10,11 +10,11 @@ const NUMBERS = [
     srcName: "Altcoin Buzz, on Stellar's Q3 report",
   },
   {
-    value: "over $650M",
+    value: "about $605M",
     label: "Franklin Templeton's BENJI fund on Stellar",
-    note: "As of April 2026, when BENJI marked five years as a U.S.-registered tokenized money market fund.",
-    src: "https://www.franklintempleton.com/press-releases/news-room/2026/franklin-templeton-stellar-development-foundation-mark-five-years-of-benji-the-first-u.s.-registered-tokenized-money-market-fund",
-    srcName: "Franklin Templeton press release",
+    note: "As of Oct 6, 2026, on Stellar's asset issuance page. BENJI is a U.S.-registered tokenized money market fund, live on Stellar since 2021.",
+    src: "https://stellar.org/asset-issuance",
+    srcName: "Stellar, asset issuance",
   },
   {
     value: "about $490M",
@@ -68,6 +68,7 @@ export function Market() {
 
       <section data-reveal>
         <p className="eyebrow"><span>03</span> The market on Stellar</p>
+        <p className="fine">The newest public figures we could find, checked on Dec 19, 2026. Each card gives its own date and source.</p>
         <div className="grid3 numbers">
           {NUMBERS.map((n) => (
             <article key={n.label} className="card number">
