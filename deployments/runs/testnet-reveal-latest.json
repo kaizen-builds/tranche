@@ -1,0 +1,358 @@
+{
+  "network": "testnet",
+  "mode": "reveal",
+  "startedAt": "2026-12-19T08:49:29.401Z",
+  "finishedAt": "2026-12-19T08:52:06.908Z",
+  "seconds": 158,
+  "contracts": {
+    "tranche_book": "CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV",
+    "tTBILL": "CBJCXHGSASSNRFPBPAZFSWHHMOFVPLZ35NCT6S3UNTN4DWE5BASSE3JL",
+    "usdc": "CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI",
+    "verifier_bid": "CDOM6ZQORY7A3NR7ZPIEKZGY7S7VGJRU4KKIBQCZGDU4DL5AVH4TVD4B",
+    "verifier_clear": "CBGOM5ZFYKOFQBZ4YZKRI4KZJ6J6SKBGI6BTNZ5PVXZHPKVA5XPMPASZ"
+  },
+  "roundId": 1,
+  "accounts": {
+    "issuer": "GBBAXYZH5Z67HDKOTBQYE5WRXY4LAXCNFHBEK2H5FGLZCC4NMKX7RVSX",
+    "settler": "GBSPFIHJ4B6XYBZGULLBRE3WUM5VGWQZYYKTJRHJOHUJWVNZ35ZDIXYU",
+    "intruder": "GAE4YBSFMVJBEHHH6RN2N6UDKWPWFMZRDYJYGSU3XR2JNG55SQCZRC2D",
+    "investor_A": "GAHVL3UUHAIBGRLAYFSIVLU3B4DH4JAHHDIRLURGESWUEZJJLSDA5STF",
+    "investor_B": "GB3MRKWKEBIF2DW3JAJ2KAPOLH4TURSGN7G4RGMBVKHUVTY4A5SX3VYO",
+    "investor_C": "GCUOJESPNT2M2VIS3MYA32HV4R6AJLAXLQHI5XHHXFBKD52XVDZ7SS2M",
+    "investor_D": "GB44RYYSESX6VEKMWNSIPWFUTHX4Q2BT3EEZTP5UMKXIOX3PXG6FDPIP",
+    "investor_E": "GBKPBETP4LKVSQI2HDRGKYEKRWJ73OJOSCIJ56JPOVAJCGWDXQ67FOLM",
+    "investor_F": "GC2EAYCBGWPOG55SN7DP2S5D2D277C7F2534VWJU7N3HPAWQEZBXYP55",
+    "investor_G": "GA6APIBVEZQWCO3U7ZICRQGHZLP3V2WHFAWSHIFOP5VZEVSD2FPZD7S6",
+    "investor_H": "GCJREPRMQCZ7JSS36PIJDZFPHMQCUDHKL5WMP6SEE5W7GE2XHGHBQS2H"
+  },
+  "clearingPrice": "9900000",
+  "alloc": [
+    "300",
+    "250",
+    "300",
+    "150",
+    "0",
+    "0",
+    "0",
+    "0"
+  ],
+  "steps": [
+    {
+      "step": "created 10 fresh accounts (one friendbot call + one createAccount transaction)",
+      "tx": "0ed6e021359f813978f40ce3dc749df5db67d780aaf044bd6fe2fe21b47e3fc2",
+      "link": "https://stellar.expert/explorer/testnet/tx/0ed6e021359f813978f40ce3dc749df5db67d780aaf044bd6fe2fe21b47e3fc2"
+    },
+    {
+      "step": "issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor",
+      "detail": "CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI",
+      "link": null
+    },
+    {
+      "step": "using the deployed contracts",
+      "detail": "tranche_book CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV",
+      "link": null
+    },
+    {
+      "step": "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund",
+      "tx": "ecea8349ce1a161dc82eb2a1643aded97487b0eea5a05fca42049a937f458719",
+      "link": "https://stellar.expert/explorer/testnet/tx/ecea8349ce1a161dc82eb2a1643aded97487b0eea5a05fca42049a937f458719"
+    },
+    {
+      "step": "issuer opened round 1: 1,000 tTBILL, reserve 0.95 USDC, reveal mode; supply escrowed",
+      "tx": "773fd8d7e57cdd2922e3b636ca1b09c0ccbac2545d91ddb3df87c80a4bedb681",
+      "kind": "create_round",
+      "link": "https://stellar.expert/explorer/testnet/tx/773fd8d7e57cdd2922e3b636ca1b09c0ccbac2545d91ddb3df87c80a4bedb681"
+    },
+    {
+      "step": "issuer approved 8 investors (allowlist)",
+      "tx": "38c22e266d2935ce8db1ddccc266513ecdfa52a6e6ec024b0311d97083be806b",
+      "kind": "set_eligible",
+      "link": "https://stellar.expert/explorer/testnet/tx/38c22e266d2935ce8db1ddccc266513ecdfa52a6e6ec024b0311d97083be806b"
+    },
+    {
+      "step": "check: unapproved wallet is refused",
+      "detail": "NotEligible (#1)",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "investor A placed a sealed bid (slot 0); escrow 350 USDC",
+      "tx": "288cecbdfa95ef06943ffe738d1620599ed83d5ea7170c9c5b6259a6385d50c5",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/288cecbdfa95ef06943ffe738d1620599ed83d5ea7170c9c5b6259a6385d50c5"
+    },
+    {
+      "step": "investor B placed a sealed bid (slot 1); escrow 300 USDC",
+      "tx": "86df52c4605bc094f18a138f8eccefd18483f0d942032c08e2229e0943451570",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/86df52c4605bc094f18a138f8eccefd18483f0d942032c08e2229e0943451570"
+    },
+    {
+      "step": "investor C placed a sealed bid (slot 2); escrow 300 USDC",
+      "tx": "87a68bd4d0f7c48ff17bc2500f575b40a64d3aee7ed86169be08be13daec0186",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/87a68bd4d0f7c48ff17bc2500f575b40a64d3aee7ed86169be08be13daec0186"
+    },
+    {
+      "step": "investor D placed a sealed bid (slot 3); escrow 400 USDC",
+      "tx": "56dd8fd0c6c325f80211342a297f51a7c9495f0090a4643c7a11d72ec5d1b0e5",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/56dd8fd0c6c325f80211342a297f51a7c9495f0090a4643c7a11d72ec5d1b0e5"
+    },
+    {
+      "step": "investor E placed a sealed bid (slot 4); escrow 200 USDC",
+      "tx": "2d3e5f634e52b89b4a0a7ed51e5b317cb12b7940b2c617d6c153e8a67b42f965",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/2d3e5f634e52b89b4a0a7ed51e5b317cb12b7940b2c617d6c153e8a67b42f965"
+    },
+    {
+      "step": "investor F placed a sealed bid (slot 5); escrow 500 USDC",
+      "tx": "c8d6f957bdad036f422b8209fd20fbc1994cf3bd6f69fe01d12544d84f4f3a3d",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/c8d6f957bdad036f422b8209fd20fbc1994cf3bd6f69fe01d12544d84f4f3a3d"
+    },
+    {
+      "step": "investor G placed a sealed bid (slot 6); escrow 100 USDC",
+      "tx": "6020ce8922bc22b1acda742e8147601ce31c4113bda4391582afc4f6973d64e8",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/6020ce8922bc22b1acda742e8147601ce31c4113bda4391582afc4f6973d64e8"
+    },
+    {
+      "step": "investor H placed a sealed bid (slot 7); escrow 300 USDC",
+      "tx": "e93ef5f6d124dec1a020b0f1af59e8fcb253952e2822ccc7db6827a8855d4bd6",
+      "kind": "submit_bid",
+      "link": "https://stellar.expert/explorer/testnet/tx/e93ef5f6d124dec1a020b0f1af59e8fcb253952e2822ccc7db6827a8855d4bd6"
+    },
+    {
+      "step": "waiting 32s for the round to close",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 0",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 1",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 2",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 3",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 4",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 5",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 6",
+      "link": null
+    },
+    {
+      "step": "settler: revealed slot 7",
+      "link": null
+    },
+    {
+      "step": "settler finalized: clearing price 0.99 USDC",
+      "tx": "190d6755f31a2987f19e8c1b597bdb8bba8b0f8c1b059c725c6597c763446ba8",
+      "kind": "finalize_reveal",
+      "link": "https://stellar.expert/explorer/testnet/tx/190d6755f31a2987f19e8c1b597bdb8bba8b0f8c1b059c725c6597c763446ba8"
+    },
+    {
+      "step": "settled: issuer received 990 USDC",
+      "tx": "7c9993a6eb35174c29070bf3c5c07977778e10a2b721b77c673789f8d4a6bf5c",
+      "kind": "settle",
+      "link": "https://stellar.expert/explorer/testnet/tx/7c9993a6eb35174c29070bf3c5c07977778e10a2b721b77c673789f8d4a6bf5c"
+    },
+    {
+      "step": "check: clearing price is 0.99",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "check: allocations are 300/250/300/150/0/0/0/0",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "check: issuer received exactly 990 USDC",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "check: every investor holds their allocation and paid exactly 0.99/unit (escrow change refunded)",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "check: book holds no leftover USDC or tTBILL",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "check: auditor opened bid D and it matches its on-chain commitment",
+      "detail": "price 0.99, qty 400",
+      "ok": true,
+      "link": null
+    }
+  ],
+  "checks": [
+    {
+      "name": "unapproved wallet is refused",
+      "ok": true,
+      "detail": "NotEligible (#1)"
+    },
+    {
+      "name": "clearing price is 0.99",
+      "ok": true
+    },
+    {
+      "name": "allocations are 300/250/300/150/0/0/0/0",
+      "ok": true
+    },
+    {
+      "name": "issuer received exactly 990 USDC",
+      "ok": true
+    },
+    {
+      "name": "every investor holds their allocation and paid exactly 0.99/unit (escrow change refunded)",
+      "ok": true
+    },
+    {
+      "name": "book holds no leftover USDC or tTBILL",
+      "ok": true
+    },
+    {
+      "name": "auditor opened bid D and it matches its on-chain commitment",
+      "ok": true,
+      "detail": "price 0.99, qty 400"
+    }
+  ],
+  "costs": {
+    "create_round": [
+      {
+        "hash": "773fd8d7e57cdd2922e3b636ca1b09c0ccbac2545d91ddb3df87c80a4bedb681",
+        "status": "SUCCESS",
+        "ledger": 6329308,
+        "feeCharged": 3141680,
+        "instructions": 1918290,
+        "diskReadBytes": 0,
+        "writeBytes": 1408
+      }
+    ],
+    "set_eligible": [
+      {
+        "hash": "38c22e266d2935ce8db1ddccc266513ecdfa52a6e6ec024b0311d97083be806b",
+        "status": "SUCCESS",
+        "ledger": 6329309,
+        "feeCharged": 5019040,
+        "instructions": 1492617,
+        "diskReadBytes": 0,
+        "writeBytes": 1152
+      }
+    ],
+    "submit_bid": [
+      {
+        "hash": "288cecbdfa95ef06943ffe738d1620599ed83d5ea7170c9c5b6259a6385d50c5",
+        "status": "SUCCESS",
+        "ledger": 6329310,
+        "feeCharged": 3238530,
+        "instructions": 1414860,
+        "diskReadBytes": 260,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "86df52c4605bc094f18a138f8eccefd18483f0d942032c08e2229e0943451570",
+        "status": "SUCCESS",
+        "ledger": 6329311,
+        "feeCharged": 2616903,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "87a68bd4d0f7c48ff17bc2500f575b40a64d3aee7ed86169be08be13daec0186",
+        "status": "SUCCESS",
+        "ledger": 6329312,
+        "feeCharged": 2616899,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "56dd8fd0c6c325f80211342a297f51a7c9495f0090a4643c7a11d72ec5d1b0e5",
+        "status": "SUCCESS",
+        "ledger": 6329313,
+        "feeCharged": 2616896,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "2d3e5f634e52b89b4a0a7ed51e5b317cb12b7940b2c617d6c153e8a67b42f965",
+        "status": "SUCCESS",
+        "ledger": 6329314,
+        "feeCharged": 2616892,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "c8d6f957bdad036f422b8209fd20fbc1994cf3bd6f69fe01d12544d84f4f3a3d",
+        "status": "SUCCESS",
+        "ledger": 6329315,
+        "feeCharged": 2616890,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "6020ce8922bc22b1acda742e8147601ce31c4113bda4391582afc4f6973d64e8",
+        "status": "SUCCESS",
+        "ledger": 6329316,
+        "feeCharged": 2616887,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      },
+      {
+        "hash": "e93ef5f6d124dec1a020b0f1af59e8fcb253952e2822ccc7db6827a8855d4bd6",
+        "status": "SUCCESS",
+        "ledger": 6329317,
+        "feeCharged": 2616883,
+        "instructions": 1415976,
+        "diskReadBytes": 116,
+        "writeBytes": 1504
+      }
+    ],
+    "finalize_reveal": [
+      {
+        "hash": "190d6755f31a2987f19e8c1b597bdb8bba8b0f8c1b059c725c6597c763446ba8",
+        "status": "SUCCESS",
+        "ledger": 6329332,
+        "feeCharged": 1603941,
+        "instructions": 2012908,
+        "diskReadBytes": 0,
+        "writeBytes": 932
+      }
+    ],
+    "settle": [
+      {
+        "hash": "7c9993a6eb35174c29070bf3c5c07977778e10a2b721b77c673789f8d4a6bf5c",
+        "status": "SUCCESS",
+        "ledger": 6329333,
+        "feeCharged": 749684,
+        "instructions": 6332768,
+        "diskReadBytes": 1044,
+        "writeBytes": 6184
+      }
+    ]
+  }
+}

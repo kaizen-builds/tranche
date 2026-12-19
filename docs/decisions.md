@@ -75,3 +75,17 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - Known liveness limit (Zk mode): if a bidder encrypts a wrong opening to the settler, the settler
   can't prove clearing (every active commitment must open), and the round ends via
   `cancel_expired` with full refunds. Verifiable encryption would fix this; that is future work.
+
+## 2026-12-19: Testnet
+
+- Testnet runs Protocol 30, as the brief expected. The canonical deployment is in
+  `deployments/testnet.json`, and the latest story runs are in `deployments/runs/testnet-*-latest.json`.
+- Gate 2 (reveal mode) and Gate 3 (Zk mode) both pass on testnet on Dec 19. The `finalize` with a
+  Groth16 proof over 28 public inputs used 39.5M instructions and cost 0.16 XLM.
+- Code and instance TTLs are extended by about 75 days (1,296,000 ledgers, one tx per entry).
+  Extending all entries to the network maximum in one tx would have cost about 743 XLM, which is over
+  the uint32 fee limit.
+- Demo rounds use `settle_by = close + 40 days`, so round and bid storage (TTL = settle_by + 7 days)
+  stays readable by `npm run verify` through judging.
+- Build-environment note: Node's built-in `fetch` (used for friendbot) needs `NODE_USE_ENV_PROXY=1`
+  behind an HTTPS proxy. This doesn't matter on a normal network.

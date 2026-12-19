@@ -11,3 +11,5 @@ deployments/runs/local-*
 circuits/build/*_js/
 circuits/build/*.sym
 deployments/local.json
+.env.*
+!.env.example

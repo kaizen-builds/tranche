@@ -61,10 +61,6 @@ const book = await chain.deploy(admin, hashes.tranche_book, {
 txs.deploy_tranche_book = book.hash;
 log(`tranche_book ${book.contractId}`);
 
-const ids = [vbid.contractId, vclear.contractId, tbill.contractId, book.contractId, usdc];
-txs.extend_ttl = await chain.extendContractTtl(admin, ids, Object.values(hashes));
-log("extended code + instance TTLs to the network maximum");
-
 const d: Deployment = {
   network: net.name,
   passphrase: net.passphrase,
@@ -81,4 +77,12 @@ const d: Deployment = {
 };
 saveDeployment(d);
 log(`wrote deployments/${net.name}.json`);
+
+// ~75 days of ledgers (5 s each): code and instances stay live through judging.
+const TTL_LEDGERS = 75 * 17_280;
+const ids = [vbid.contractId, vclear.contractId, tbill.contractId, book.contractId, usdc];
+const ext = await chain.extendContractTtl(admin, ids, Object.values(hashes), TTL_LEDGERS);
+d.txs.extend_ttl = ext[ext.length - 1];
+saveDeployment(d);
+log(`extended code + instance TTLs by ${TTL_LEDGERS} ledgers (${ext.length} txs)`);
 void Operation;

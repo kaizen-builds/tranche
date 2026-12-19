@@ -109,10 +109,10 @@ export class Chain {
   }
 
   /**
-   * Extend the TTL of contract code and instances to the network maximum, so a
-   * deployment stays readable (no archival/restore) for months.
+   * Extend the TTL of contract code and instances (one transaction per entry, to
+   * keep each fee bounded), so a deployment stays readable without restore.
    */
-  async extendContractTtl(source: Keypair, contractIds: string[], wasmHashes: string[]): Promise<string> {
+  async extendContractTtl(source: Keypair, contractIds: string[], wasmHashes: string[], ledgers: number): Promise<string[]> {
     const keys = [
       ...wasmHashes.map((h) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, "hex") }))),
       ...contractIds.map((id) =>
@@ -125,17 +125,19 @@ export class Chain {
         ),
       ),
     ];
-    const account = await this.server.getAccount(source.publicKey());
-    // Ask for far more than allowed; the network caps it at max_entry_ttl.
-    const extendTo = 3_000_000;
-    const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
-      .addOperation(Operation.extendFootprintTtl({ extendTo }))
-      .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
-      .setTimeout(60)
-      .build();
-    const prepared = await this.server.prepareTransaction(raw);
-    prepared.sign(source);
-    return this.submit(prepared as Transaction);
+    const hashes: string[] = [];
+    for (const key of keys) {
+      const account = await this.server.getAccount(source.publicKey());
+      const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.net.passphrase })
+        .addOperation(Operation.extendFootprintTtl({ extendTo: ledgers }))
+        .setSorobanData(new SorobanDataBuilder().setReadOnly([key]).build())
+        .setTimeout(60)
+        .build();
+      const prepared = await this.server.prepareTransaction(raw);
+      prepared.sign(source);
+      hashes.push(await this.submit(prepared as Transaction));
+    }
+    return hashes;
   }
 
   signerOptions(kp: Keypair) {
