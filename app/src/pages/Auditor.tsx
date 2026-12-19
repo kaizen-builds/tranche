@@ -23,19 +23,6 @@ interface Row {
   alloc?: bigint;
 }
 
-/**
- * A key never comes from a link. If an old link carries ?key=…, it is removed from the address bar
- * and history without being used, and the page says so.
- */
-function refuseKeyInUrl(query: URLSearchParams): boolean {
-  if (!query.has("key")) return false;
-  const q = new URLSearchParams(query);
-  q.delete("key");
-  const rest = q.toString();
-  history.replaceState(null, "", `#/auditor${rest ? `?${rest}` : ""}`);
-  return true;
-}
-
 interface Choice { id: string; label: string; sub: string; book: string; round: number }
 
 /** The books this browser can open, best first. Every choice comes with the key that opens it. */
@@ -50,7 +37,6 @@ function choices(sb: Sandbox | null): Choice[] {
 }
 
 export function Auditor({ query }: { query: URLSearchParams }) {
-  const [keyRefused] = useState(() => refuseKeyInUrl(query));
   const { sb, notice } = useDesk();
   const opts = choices(sb);
   const [first] = useState(() => opts[0]);
@@ -71,13 +57,13 @@ export function Auditor({ query }: { query: URLSearchParams }) {
   const [error, setError] = useState<unknown>(null);
   const [source, setSource] = useState<"rpc" | "horizon" | null>(null);
   const isMain = book === DEPLOYMENT.contracts.tranche_book;
-  // Results and errors belong to one book and round: clear them as soon as either changes.
+  // Results and errors belong to one book, round and key: clear them as soon as any of them is edited.
   useEffect(() => {
     setRows(null);
     setPrice(null);
     setError(null);
     setSource(null);
-  }, [book, round]);
+  }, [book, round, key]);
 
   async function open() {
     setBusy(true);
@@ -156,7 +142,6 @@ export function Auditor({ query }: { query: URLSearchParams }) {
           </div>
           <p className="fine"><Shield size={13} /> {key && filled ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
           {notice && <p className="blocked">{notice}</p>}
-          {keyRefused && <p className="blocked">That link carried an auditor key. Keys are never taken from a link, so it was removed from the address bar without being used. Pick a book above or paste a key here.</p>}
           <ErrorNote error={error} />
         </div>
         <div className="explain">

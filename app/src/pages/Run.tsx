@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { runStory, type StoryRecord, type StoryStep } from "@tranche/demo";
 import { DEPLOYMENT, NET } from "../lib/env.ts";
 import { ago, loadLastRun, saveLastRun } from "../lib/lastRun.ts";
@@ -7,7 +7,10 @@ import { Tx, ErrorNote, PageHead } from "../ui.tsx";
 import { usdc } from "../lib/format.ts";
 import { Arrow, Check, Clock, Cross, Eye, Lock, Shield } from "../icons.tsx";
 
+const Replay = lazy(() => import("./Replay.tsx").then((m) => ({ default: m.Replay })));
 const BIDDING_SECS = 80;
+/** With no account created after this long, the faucet is slow: offer the verified replay. */
+const SLOW_SETUP_SECS = 45;
 const NAMES = ["A", "B", "C", "D", "E", "F", "G", "H"];
 type Step = StoryStep & { at: number };
 
@@ -33,6 +36,7 @@ export function Run() {
   const [t0, setT0] = useState(saved?.t0 ?? 0);
   const [now, setNow] = useState(Date.now());
   const logEnd = useRef<HTMLLIElement>(null);
+  const [replay, setReplay] = useState(false);
 
   useEffect(() => {
     if (state !== "running") return;
@@ -100,9 +104,26 @@ export function Run() {
         : opened ? Math.max(5, Math.round((opened.at + (BIDDING_SECS + 6) * 1000 - now) / 1000) + 30)
           : null; // before the round opens, setup time depends on testnet and the machine: no fake countdown
 
+  const slowFaucet = state === "running" && elapsed > SLOW_SETUP_SECS && !steps.some((s) => /^created/.test(s.step));
+  const netError = state === "error" && !rec && /friendbot|fetch|network|timed? ?out|429|50\d/i.test(String((error as Error)?.message ?? error));
+
+  if (replay) {
+    return (
+      <>
+        <PageHead n="Judge mode" label="Replay of a settled round" title={<>A verified <em>replay.</em></>}>
+          Testnet's faucet or RPC can be slow. This replays the latest showcase round, which really settled on testnet, and
+          re-checks every one of its transactions on the ledger now. It is labelled as a replay because it is not a live run.
+        </PageHead>
+        <Suspense fallback={<div className="page-loading" aria-busy="true"><span />Loading…</div>}>
+          <Replay onExit={() => setReplay(false)} />
+        </Suspense>
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHead n="Judge mode" label="2½ to 4 minutes, no wallet" title={<>Run a whole round <em>for me.</em></>}>
+      <PageHead n="Judge mode" label="2 min 20 s to 4 min, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
         made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
         proof sets one fair price and everything settles on-chain, with 10 checks you can click through.
@@ -121,9 +142,10 @@ export function Run() {
           </ol>
           <div className="launch-go">
             <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
+            <button className="ghost" onClick={() => setReplay(true)}>Testnet slow? Watch a verified replay (not live)</button>
             <p className="fine">
               Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
-              tab open for 2½ to 4 minutes (six measured runs took 140 to 219 s; it depends on testnet and your machine).
+              tab open for 2 min 20 s to 4 min (six measured runs took 140 to 219 s; it depends on testnet and your machine).
             </p>
           </div>
         </section>
@@ -161,6 +183,13 @@ export function Run() {
               })}
             </ol>
             <ErrorNote error={error} />
+            {(slowFaucet || netError) && (
+              <p className="blocked replay-offer">
+                {slowFaucet ? `Testnet's faucet hasn't answered in ${elapsed} s.` : "Testnet didn't answer."} You can keep waiting, or{" "}
+                <button className="ghost small" onClick={() => setReplay(true)}>watch a verified replay of the last settled round</button>{" "}
+                (clearly labelled, not live).
+              </p>
+            )}
           </section>
 
           <section className="split runsplit">

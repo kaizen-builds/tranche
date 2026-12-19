@@ -13,6 +13,19 @@ import { DEPLOYMENT } from "./lib/env.ts";
 import { Logo } from "./Tide.tsx";
 import { Github } from "./icons.tsx";
 import { useReveal } from "./motion.tsx";
+import { navActive, stripSecrets } from "./lib/urlsafety.ts";
+import { loadLastRun } from "./lib/lastRun.ts";
+import { loadSandbox } from "./lib/sandbox-data.ts";
+
+/**
+ * Keys never travel in links. Any key-like part of the address (query or hash, any form) is removed
+ * from the address bar and history before a page reads the route. Returns true if something was removed.
+ */
+function scrubAddress(): boolean {
+  const { search, hash, removed } = stripSecrets(window.location.search, window.location.hash);
+  if (removed) history.replaceState(null, "", `${window.location.pathname}${search}${hash || "#/"}`);
+  return removed;
+}
 
 export interface Route {
   path: string[];
@@ -76,9 +89,11 @@ function NotFound() {
 }
 
 export function App() {
+  const [scrubbed, setScrubbed] = useState(scrubAddress);
   const [route, setRoute] = useState(parse);
   useEffect(() => {
     const on = () => {
+      if (scrubAddress()) setScrubbed(true);
       setRoute(parse());
       window.scrollTo(0, 0); // every route change starts at the top
     };
@@ -87,6 +102,11 @@ export function App() {
   }, []);
   const [first] = route.path;
   useReveal(route.path.join("/") + route.query.toString());
+  const current = navActive(route.path, {
+    main: DEPLOYMENT.contracts.tranche_book,
+    run: loadLastRun()?.rec.contracts.tranche_book,
+    desk: loadSandbox()?.book,
+  });
   let page;
   switch (first) {
     case "run": page = <Run />; break;
@@ -110,7 +130,7 @@ export function App() {
         </a>
         <nav>
           {NAV.map(([to, label]) => (
-            <a key={label} href={`#/${to}`} className={(first ?? "") === to.split("/")[0] ? "on" : ""}>{label}</a>
+            <a key={label} href={`#/${to}`} className={current === to ? "on" : ""} aria-current={current === to ? "page" : undefined}>{label}</a>
           ))}
         </nav>
         <div className="top-right">
@@ -118,6 +138,12 @@ export function App() {
           <a className="iconlink" href="https://github.com/kaizen-builds/tranche" target="_blank" rel="noreferrer" aria-label="Source on GitHub"><Github /></a>
         </div>
       </header>
+      {scrubbed && (
+        <div className="keynotice" role="alert">
+          <span>That link carried a key. Keys are never read from links, so it was removed from the address bar and history without being used.</span>
+          <button className="ghost small" onClick={() => setScrubbed(false)}>OK</button>
+        </div>
+      )}
       <main key={route.path.join("/")}>
         <PageBoundary>
           <Suspense fallback={<div className="page-loading" aria-busy="true"><span />Loading…</div>}>{page}</Suspense>

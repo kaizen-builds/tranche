@@ -9,6 +9,7 @@ import { useDesk } from "../lib/useDesk.ts";
 import { browserProver } from "../lib/prover.ts";
 import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
 import { parseUsd, usdc, timeLeft } from "../lib/format.ts";
+import { biddingStatus } from "../lib/urlsafety.ts";
 import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
 import { Lock, Check, Shield } from "../icons.tsx";
 
@@ -32,6 +33,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   const [placed, setPlaced] = useState<MyBid[]>(myBids);
   const [n, setN] = useState(0);
   const [loadError, setLoadError] = useState<unknown>(null);
+  const [nowSec, setNowSec] = useState(() => Date.now() / 1000);
 
   // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
   // A stale desk was cleared: don't keep pointing at its book.
@@ -87,7 +89,14 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   let p: bigint | null = null, q: bigint | null = null;
   try { p = parseUsd(price); q = BigInt(qty); } catch { /* shown on submit */ }
   const escrow = p !== null && q !== null && q > 0n ? suggestEscrow(p, q) : null;
-  const closed = state ? Number(state.round.close_at) <= Date.now() / 1000 : false;
+  const status = state ? biddingStatus(Number(state.round.close_at), nowSec, !!state.result) : null;
+  const closed = status ? !status.open : false;
+  // Tick every second while bidding is open, so the countdown is live and the form locks the moment it closes.
+  useEffect(() => {
+    if (!state || closed) return;
+    const i = setInterval(() => setNowSec(Date.now() / 1000), 1000);
+    return () => clearInterval(i);
+  }, [state, closed]);
   const mine = placed.filter((b) => b.book === book && String(b.round) === roundId && b.bidder === signer?.publicKey);
   const alreadyBid = !!signer && (mine.length > 0 || !!state?.bids.some((b) => b?.bidder === signer.publicKey));
   // Why the button is disabled, in plain words. null means it can be pressed.
@@ -170,10 +179,14 @@ export function Invest(props: { book?: string; round?: string } = {}) {
             <label>Round<input value={roundId} onChange={(e) => setRoundId(e.target.value.trim())} /></label>
           </div>
           <ErrorNote error={loadError} />
+          {status && (
+            <p className={`roundstatus ${status.open ? "open" : "closed"}`} role="status" aria-live="polite">
+              <i />{status.label}
+            </p>
+          )}
           {state && (
             <p className="dim">
               {String(state.round.supply)} units · reserve {usdc(state.round.reserve)} USDC · {state.round.slots_used}/8 slots used ·{" "}
-              {closed ? "bidding closed" : `closes in ${timeLeft(Number(state.round.close_at))}`}{" "}
               <a href={`#/round/${book}/${roundId}`}>public page</a>
             </p>
           )}
@@ -210,7 +223,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
               })
             }
           >
-            {busy === "bid" ? "Proving & sealing…" : "Seal and submit"}
+            {busy === "bid" ? "Proving & sealing…" : closed ? status?.label ?? "Bidding closed" : "Seal and submit"}
           </button>
         </div>
         {blocked && !busy && <p className="blocked">{blocked}</p>}
