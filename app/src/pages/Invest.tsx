@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { prepareBid, suggestEscrow } from "@tranche/demo";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
@@ -7,7 +7,8 @@ import { latestRoundOnChain, loadConfig, loadRound, isEligible, usdcBalance, typ
 import { fundInvestor } from "../lib/sandbox.ts";
 import { useDesk } from "../lib/useDesk.ts";
 import { browserProver } from "../lib/prover.ts";
-import { connectWallet, demoSigner, disconnectWallet, type Signer } from "../lib/wallet.ts";
+import { connectWallet, demoSigner, disconnectWallet, varialInstalled, WALLETS, type Signer } from "../lib/wallet.ts";
+import { installUrl, walletErrorText, WRONG_NETWORK } from "../lib/walletsafety.ts";
 import { parseUsd, usdc, timeLeft } from "../lib/format.ts";
 import { biddingStatus } from "../lib/urlsafety.ts";
 import { Addr, Badge, ErrorNote, Tx, PageHead } from "../ui.tsx";
@@ -37,6 +38,41 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   const [n, setN] = useState(0);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [nowSec, setNowSec] = useState(() => Date.now() / 1000);
+  // Wallet picker: only Varial, xBull and Albedo, testnet only. Errors show right under it.
+  const [picking, setPicking] = useState(false);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const [walletErr, setWalletErr] = useState<string | null>(null);
+  const [hasVarial, setHasVarial] = useState<boolean | null>(null);
+  const attempt = useRef(0);
+  const errRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (walletErr) errRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [walletErr]);
+  async function connect(id: string) {
+    const mine = ++attempt.current;
+    setWalletErr(null);
+    setWaiting(id);
+    try {
+      const s = await connectWallet(id);
+      if (mine !== attempt.current) return; // cancelled meanwhile
+      setSigner(s);
+      setPicking(false);
+    } catch (e) {
+      console.warn("wallet connect failed:", e);
+      if (mine === attempt.current) setWalletErr(walletErrorText(e));
+    } finally {
+      if (mine === attempt.current) setWaiting(null);
+    }
+  }
+  function cancelPick() {
+    attempt.current++;
+    setWaiting(null);
+    setPicking(false);
+    setWalletErr(null);
+  }
+  function showShowcase() {
+    setBook(DEPLOYMENT.contracts.tranche_book);
+    setRoundId(String(LATEST_RUN.roundId));
+    void latestRoundOnChain(DEPLOYMENT.contracts.tranche_book).then((r) => r > 0 && setRoundId(String(r)), () => {});
+  }
 
   // A different investor, book or round: clear what we showed. (A refresh after an action keeps it.)
   // A stale desk was cleared: don't keep pointing at its book.
@@ -90,7 +126,11 @@ export function Invest(props: { book?: string; round?: string } = {}) {
   async function act(label: string, f: () => Promise<void>) {
     setBusy(label);
     setError(null);
-    try { await f(); setN((x) => x + 1); } catch (e) { setError(e); } finally { setBusy(null); }
+    try { await f(); setN((x) => x + 1); } catch (e) {
+      // A wallet that moved off testnet: drop it and say so next to the connect button.
+      if ((e as Error)?.message === WRONG_NETWORK) { setSigner(null); setWalletErr(WRONG_NETWORK); }
+      setError(e);
+    } finally { setBusy(null); }
   }
 
   let p: bigint | null = null, q: bigint | null = null;
@@ -142,6 +182,12 @@ export function Invest(props: { book?: string; round?: string } = {}) {
         <i />{status ? `Round ${roundId}: ${status.label}` : loadError ? `Round ${roundId}: can't read it` : `Round ${roundId}: reading the round from testnet…`}
       </p>
 
+      <p className="fine scope">
+        {sb && book === sb.book
+          ? <>Showing your local desk round, set up on the Issuer page in this browser. <button className="ghost small" onClick={showShowcase}>Show the public showcase round</button></>
+          : book === DEPLOYMENT.contracts.tranche_book ? "Showing the public showcase round." : "Showing the book and round you entered."}
+      </p>
+
       <div className="grid2">
         <div className="card">
           <p className="eyebrow"><span>01</span> Identity</p>
@@ -158,9 +204,37 @@ export function Invest(props: { book?: string; round?: string } = {}) {
                   {i.name} (demo key from your desk)
                 </button>
               ))}
-              <button className="primary" onClick={() => act("wallet", async () => setSigner(await connectWallet()))}>
-                Connect a wallet (Varial, formerly Freighter; xBull; Albedo)
-              </button>
+              {status && !status.open && (
+                <p className="blocked noround">
+                  No round is open for bidding right now. <a href="#/run">Run a round</a> or <a href="#/round">watch the showcase</a>.
+                  You can still connect a wallet to check it works; bidding unlocks only when a round is open.
+                </p>
+              )}
+              {!picking ? (
+                <button className="primary" onClick={() => { setPicking(true); setWalletErr(null); varialInstalled().then(setHasVarial); }}>
+                  Connect a wallet (Varial, formerly Freighter; xBull; Albedo)
+                </button>
+              ) : (
+                <div className="walletpick" role="group" aria-labelledby="wp-head">
+                  <p id="wp-head"><b>Choose a wallet.</b> <span className="testnet-only">Testnet only. No real money.</span></p>
+                  {WALLETS.map((w) => {
+                    const missing = w.id === WALLETS[0].id && hasVarial === false;
+                    return (
+                      <div className="wrow" key={w.id}>
+                        {missing
+                          ? <a className="button ghost" href={installUrl(navigator.userAgent)} target="_blank" rel="noreferrer">Install Varial</a>
+                          : <button disabled={!!waiting} onClick={() => connect(w.id)}>{waiting === w.id ? "Waiting for the wallet…" : w.name}</button>}
+                        <small>
+                          {missing ? "Not installed in this browser. Install Varial, then come back and reconnect."
+                            : w.id === WALLETS[0].id ? "Browser extension. Set it to Testnet first." : w.hint}
+                        </small>
+                      </div>
+                    );
+                  })}
+                  <button className="ghost small" onClick={cancelPick}>{waiting ? "Cancel (stop waiting)" : "Cancel"}</button>
+                </div>
+              )}
+              {walletErr && <p className="blocked walleterr" role="alert" ref={errRef}>{walletErr}</p>}
               {!sb && <p className="fine">No issuer desk in this browser yet. <a href="#/issuer">Open one</a> to get demo investors and a round, or enter a book and round below.</p>}
             </div>
           )}
