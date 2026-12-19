@@ -1,32 +1,33 @@
 {
   "network": "testnet",
   "mode": "zk",
-  "startedAt": "2026-12-19T08:52:15.625Z",
-  "finishedAt": "2026-12-19T08:54:11.188Z",
-  "seconds": 116,
+  "startedAt": "2026-12-19T12:03:26.705Z",
+  "finishedAt": "2026-12-19T12:05:24.526Z",
+  "seconds": 118,
   "contracts": {
-    "tranche_book": "CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV",
-    "tTBILL": "CBJCXHGSASSNRFPBPAZFSWHHMOFVPLZ35NCT6S3UNTN4DWE5BASSE3JL",
+    "tranche_book": "CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574",
+    "tTBILL": "CACUQ7SFD2I3XNS36V75KPL6J4QWR4GHIWBPHJCFVLWOF642YF3KYHUT",
     "usdc": "CAR4RRFKZEPDHHOC7LVAKB73LO7GCXXLUDXSCAXK3L6J5WFVRDTPDTQI",
-    "verifier_bid": "CDOM6ZQORY7A3NR7ZPIEKZGY7S7VGJRU4KKIBQCZGDU4DL5AVH4TVD4B",
-    "verifier_clear": "CBGOM5ZFYKOFQBZ4YZKRI4KZJ6J6SKBGI6BTNZ5PVXZHPKVA5XPMPASZ"
+    "verifier_bid": "CCL3IOPF4LFAMJ6ZY4JE2FXRPUOMTV67HSELMVQ5AUJFZGOK2JZFPZUO",
+    "verifier_clear": "CBMACGUUKZZ2ZIK4PPLTUZAXT3UOUHJSJFXFKG2CK55VAK7PJ6O3DFVH"
   },
-  "roundId": 2,
+  "roundId": 5,
   "accounts": {
-    "issuer": "GDX2OD7P2DNNOOJIY46XS3ZAEVYFVSCMO7AV643MXNFMUPJRNWZIJZWK",
+    "issuer": "GD7QOQAQCNXR7HRBTHPJ7NCTQSLTCHND4GU3KTV6GJMAWJXOSCBHHMV3",
     "settler": "GBSPFIHJ4B6XYBZGULLBRE3WUM5VGWQZYYKTJRHJOHUJWVNZ35ZDIXYU",
-    "intruder": "GCF2V53C2NQMAYXG6J3YKIWPHFXTUR4UX6VGCXWVR6TQFEMTRZDIY7XB",
-    "investor_A": "GABCBMHXOPHI226USCYUVTUP62RUZ76U3U6SSEOORAF2Q2DVGTTAPHUZ",
-    "investor_B": "GCGBX3GNXR5IRIKZZFDD2574RRDIWJOYLDCKFWN7OTZZ6WBRLNY5ASAU",
-    "investor_C": "GDU5J5H4QMFP6XDSS7H44UGWO53FHKKG622ZKSITPLLEZBY5MAXJ2ZQC",
-    "investor_D": "GDLV4BZ6LTYJVIKPFJWS7LTGMEC7UB3XWEJTHTAKGVPVGEXUEGWGNIP2",
-    "investor_E": "GCUF7CZNO3GU5XWSLGSUCTWLF7GMMZGWWKKCEDZZS7HIPYCQ5RW4TB2P",
-    "investor_F": "GAWLLAP5ORXYINJYOQIIM7QZGSKYZCUA7WVHLTAX36V7UPEMQKTGZPMV",
-    "investor_G": "GAAU5NOMWB52CWREPRCMKXIOTBLCKQGM7IGOUMCSVGEWUW7VKT437PPB",
-    "investor_H": "GAIVM5SCQ5EHZNQQXT7IRMQQ7KJ7SKUXMOIQARLWRDLNMZAOCOVAWGW4"
+    "intruder": "GABCJAZPO3GB6ELWYVEAHUSXAQVKCXDMR25BL6YKVY2WWN53S6K3VPRV",
+    "investor_A": "GC2HVK4FF5DICGRJDDZ3TTDAR7PMJFAL6V7NRO76LBBMAS7Y3XICLGU5",
+    "investor_B": "GAH5GSSC6XIYQEVAOWCC4RXRNAQLA53R7X47OAGM2HL76TPSVG336IPC",
+    "investor_C": "GBL3NGTLSQPJ7R2JKWRIL27QWS5ZKIPCRKOV34I7C4XHZMWQRAT7KGNS",
+    "investor_D": "GAYNGX33ID5S2BIP3BEBEWXVSEFRCTXXDPYPQTAOK6KDW6GJOG2HOYKD",
+    "investor_E": "GBQ4IGVYAI4DBFE6XGWDW32PTLJCAHJV4BMRCLCCZOJPSIHDMC34VQVD",
+    "investor_F": "GD2SP3CAOOLVKZMOZHQPRWUAJ6OVBF4B735VLJZKLHBRNAVC5BAKS2ZU",
+    "investor_G": "GDSRL5HJKVVKTEGONQ7GMHPKB3QCITZELHZBORTW53HOO6ZFZ3WW2ZHB",
+    "investor_H": "GD2EZJ3ELO7OUYUWIJKIX53OJ75TFFV4ZIBGSLMOBDKBIUPSEQTZVVXP"
   },
   "clearingPrice": "9900000",
-  "settlerProveMs": 865,
+  "settlerProveMs": 538,
+  "startLedger": 6331633,
   "alloc": [
     "300",
     "250",
@@ -40,8 +41,17 @@
   "steps": [
     {
       "step": "created 10 fresh accounts (one friendbot call + one createAccount transaction)",
-      "tx": "fcbf754cfcd74977cf0f263de26e0d36d36270097cebc1ab7d763f6e5f948cc2",
-      "link": "https://stellar.expert/explorer/testnet/tx/fcbf754cfcd74977cf0f263de26e0d36d36270097cebc1ab7d763f6e5f948cc2"
+      "tx": "225c5acb5b4ae82680fee3c1a0e55fe8d33454e52dbb2e1cbcadc394ac7db0e4",
+      "link": "https://stellar.expert/explorer/testnet/tx/225c5acb5b4ae82680fee3c1a0e55fe8d33454e52dbb2e1cbcadc394ac7db0e4"
+    },
+    {
+      "step": "8 investors seal their bids: encrypt to settler + auditor, Groth16 proof that each bid is valid and its encryption is honest",
+      "link": null
+    },
+    {
+      "step": "using the deployed contracts",
+      "detail": "tranche_book CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574",
+      "link": null
     },
     {
       "step": "issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor",
@@ -49,26 +59,25 @@
       "link": null
     },
     {
-      "step": "using the deployed contracts",
-      "detail": "tranche_book CCD5V7LTPGIZIUHUYV7TMTBJCP7BFAUEMUM5F4ZI5ASLRHLNIECQVKAV",
+      "step": "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund",
+      "tx": "895007a20c870caa21a153c7ef61cdf4f7fee753341064663b5d6939458ab760",
+      "link": "https://stellar.expert/explorer/testnet/tx/895007a20c870caa21a153c7ef61cdf4f7fee753341064663b5d6939458ab760"
+    },
+    {
+      "step": "all 9 bids sealed and proven in 6.4 s (while the contracts deployed)",
       "link": null
     },
     {
-      "step": "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund",
-      "tx": "54145d736c9994d3c7e1c6fd1dcd4862af73079abddc0104be903b9ff40aab28",
-      "link": "https://stellar.expert/explorer/testnet/tx/54145d736c9994d3c7e1c6fd1dcd4862af73079abddc0104be903b9ff40aab28"
-    },
-    {
-      "step": "issuer opened round 2: 1,000 tTBILL, reserve 0.95 USDC, zk mode; supply escrowed",
-      "tx": "84565cacdfa45e275a1c0b7863dbac07411fb849ce0fb549b42a78ef30f554fb",
+      "step": "issuer opened round 5: 1,000 tTBILL, reserve 0.95 USDC, zk mode; supply escrowed",
+      "tx": "7f52c9debd20f7174d1f616e6c8a8eff9662bb6cca408ffcf4db5495287b5c42",
       "kind": "create_round",
-      "link": "https://stellar.expert/explorer/testnet/tx/84565cacdfa45e275a1c0b7863dbac07411fb849ce0fb549b42a78ef30f554fb"
+      "link": "https://stellar.expert/explorer/testnet/tx/7f52c9debd20f7174d1f616e6c8a8eff9662bb6cca408ffcf4db5495287b5c42"
     },
     {
       "step": "issuer approved 8 investors (allowlist)",
-      "tx": "2cb82ddb8a298527e88ab6e3846d2808ebf0c4c7b7faf37ab6cb464224c2d68f",
+      "tx": "ffdf419d2973cd28164d25f6528f5792cc59b89535904d43e66b73aecde811e2",
       "kind": "set_eligible",
-      "link": "https://stellar.expert/explorer/testnet/tx/2cb82ddb8a298527e88ab6e3846d2808ebf0c4c7b7faf37ab6cb464224c2d68f"
+      "link": "https://stellar.expert/explorer/testnet/tx/ffdf419d2973cd28164d25f6528f5792cc59b89535904d43e66b73aecde811e2"
     },
     {
       "step": "check: unapproved wallet is refused",
@@ -78,77 +87,107 @@
     },
     {
       "step": "investor A placed a sealed bid (slot 0); escrow 350 USDC",
-      "tx": "bedb86b2793198263fb2821cf024ac56de540107d8a74a23f184dc99fdcfa455",
+      "tx": "bcc187072818bb325c8d8b2a0f90d329b9cf62c64b734d9843a65583921bd07b",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/bedb86b2793198263fb2821cf024ac56de540107d8a74a23f184dc99fdcfa455"
+      "link": "https://stellar.expert/explorer/testnet/tx/bcc187072818bb325c8d8b2a0f90d329b9cf62c64b734d9843a65583921bd07b"
     },
     {
       "step": "investor B placed a sealed bid (slot 1); escrow 300 USDC",
-      "tx": "950f8d3685640e322b3091ff5a5d4b2da18d3041c259a84b29c211a9d683d211",
+      "tx": "6574670ec8a57ad1f670f2f3d8ac585a3e7c32618ef7d80217ee8c91ef62fe70",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/950f8d3685640e322b3091ff5a5d4b2da18d3041c259a84b29c211a9d683d211"
+      "link": "https://stellar.expert/explorer/testnet/tx/6574670ec8a57ad1f670f2f3d8ac585a3e7c32618ef7d80217ee8c91ef62fe70"
     },
     {
       "step": "investor C placed a sealed bid (slot 2); escrow 300 USDC",
-      "tx": "f781c68bbef9d3f1eb0d982b7fbf8eb1803fac1f1ac07c6b94bc3ef614f049a5",
+      "tx": "b1db8ed75bcacd4352b02b7ef133f1a949f077f784c9f56f7850a1c7d7a83c69",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/f781c68bbef9d3f1eb0d982b7fbf8eb1803fac1f1ac07c6b94bc3ef614f049a5"
+      "link": "https://stellar.expert/explorer/testnet/tx/b1db8ed75bcacd4352b02b7ef133f1a949f077f784c9f56f7850a1c7d7a83c69"
     },
     {
       "step": "investor D placed a sealed bid (slot 3); escrow 400 USDC",
-      "tx": "976dfd6b559a26dc5bace5587f97401e3762d0a9cc44a1f7d22cbc6bf397aba4",
+      "tx": "0ca8ee31563bd6e987307f8f72026dfb2ffc36ccaabf2131862890d9822f3b3e",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/976dfd6b559a26dc5bace5587f97401e3762d0a9cc44a1f7d22cbc6bf397aba4"
+      "link": "https://stellar.expert/explorer/testnet/tx/0ca8ee31563bd6e987307f8f72026dfb2ffc36ccaabf2131862890d9822f3b3e"
     },
     {
       "step": "investor E placed a sealed bid (slot 4); escrow 200 USDC",
-      "tx": "8072a0ac4ad716e9ec0739040d9edc451c635821bc939b1f4a60d1b132fd4d48",
+      "tx": "cfd113b7b1862906eab8f558c0fd96ad0c74e63424fb3c9540df56e78cb75947",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/8072a0ac4ad716e9ec0739040d9edc451c635821bc939b1f4a60d1b132fd4d48"
+      "link": "https://stellar.expert/explorer/testnet/tx/cfd113b7b1862906eab8f558c0fd96ad0c74e63424fb3c9540df56e78cb75947"
     },
     {
       "step": "investor F placed a sealed bid (slot 5); escrow 500 USDC",
-      "tx": "cbe06b1456e857fe06eb96e8ea0f79f1924fd037806309d6b95a0e5438b748ce",
+      "tx": "22202c9c5419caedcff2beb3e145b7eca7ea15bd57bdc4492330ad23e0664c4d",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/cbe06b1456e857fe06eb96e8ea0f79f1924fd037806309d6b95a0e5438b748ce"
+      "link": "https://stellar.expert/explorer/testnet/tx/22202c9c5419caedcff2beb3e145b7eca7ea15bd57bdc4492330ad23e0664c4d"
     },
     {
       "step": "investor G placed a sealed bid (slot 6); escrow 100 USDC",
-      "tx": "4ad4d5a8935086903a9a065bc9badd05afce1e2bacf1327145175b2eaeab5121",
+      "tx": "06ac9711fb2aae5385430f1c8930b5fe90d7c95a82e0a136206ccbb7620492a8",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/4ad4d5a8935086903a9a065bc9badd05afce1e2bacf1327145175b2eaeab5121"
+      "link": "https://stellar.expert/explorer/testnet/tx/06ac9711fb2aae5385430f1c8930b5fe90d7c95a82e0a136206ccbb7620492a8"
     },
     {
       "step": "investor H placed a sealed bid (slot 7); escrow 300 USDC",
-      "tx": "7d45595a7b897658e841b30950bf2089b9c4e1504105594a3362fa2013c7a853",
+      "tx": "1d4f693d59b890b2cf2c3cc9c97fe3a6f89b3fb3abcfff1917bd4a10a7de575f",
       "kind": "submit_bid",
-      "link": "https://stellar.expert/explorer/testnet/tx/7d45595a7b897658e841b30950bf2089b9c4e1504105594a3362fa2013c7a853"
+      "link": "https://stellar.expert/explorer/testnet/tx/1d4f693d59b890b2cf2c3cc9c97fe3a6f89b3fb3abcfff1917bd4a10a7de575f"
     },
     {
-      "step": "waiting 30s for the round to close",
-      "link": null
-    },
-    {
-      "step": "settler: clearing proof generated in 865 ms",
-      "link": null
-    },
-    {
-      "step": "check: tampered allocation with a valid proof is rejected on-chain",
-      "detail": "finalize simulation -> BadProof (#6)",
+      "step": "check: a second bid from the same investor is refused",
+      "detail": "DuplicateBid (#5)",
       "ok": true,
       "link": null
     },
     {
+      "step": "waiting 32s for the round to close",
+      "link": null
+    },
+    {
+      "step": "check: a bid after close is refused",
+      "detail": "RoundClosed (#2)",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "settler: clearing proof generated in 538 ms",
+      "link": null
+    },
+    {
+      "step": "check: a tampered allocation with a valid proof is refused on the ledger",
+      "detail": "tx FAILED, BadProof (#6), round still open",
+      "ok": true,
+      "link": null
+    },
+    {
+      "step": "the cheat transaction is on testnet as FAILED",
+      "tx": "22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5",
+      "link": "https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5"
+    },
+    {
       "step": "settler finalized: clearing price 0.99 USDC",
-      "tx": "1eaa60e7c76ea734259c3526a2800a54bdb3ea940adc7f92272d39ed707cd5cb",
+      "tx": "e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93",
       "kind": "finalize",
-      "link": "https://stellar.expert/explorer/testnet/tx/1eaa60e7c76ea734259c3526a2800a54bdb3ea940adc7f92272d39ed707cd5cb"
+      "result": {
+        "clearingPrice": "9900000",
+        "alloc": [
+          "300",
+          "250",
+          "300",
+          "150",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "link": "https://stellar.expert/explorer/testnet/tx/e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93"
     },
     {
       "step": "settled: issuer received 990 USDC",
-      "tx": "b73ac4c28e26c3ddabcbd9fd5f67cd48bdd14c985186fe01c788b3187ed1f21e",
+      "tx": "542a1f9887302728de2fee07c74d59c6be91b53b0c10a6ab314634160808e402",
       "kind": "settle",
-      "link": "https://stellar.expert/explorer/testnet/tx/b73ac4c28e26c3ddabcbd9fd5f67cd48bdd14c985186fe01c788b3187ed1f21e"
+      "link": "https://stellar.expert/explorer/testnet/tx/542a1f9887302728de2fee07c74d59c6be91b53b0c10a6ab314634160808e402"
     },
     {
       "step": "check: clearing price is 0.99",
@@ -189,9 +228,19 @@
       "detail": "NotEligible (#1)"
     },
     {
-      "name": "tampered allocation with a valid proof is rejected on-chain",
+      "name": "a second bid from the same investor is refused",
       "ok": true,
-      "detail": "finalize simulation -> BadProof (#6)"
+      "detail": "DuplicateBid (#5)"
+    },
+    {
+      "name": "a bid after close is refused",
+      "ok": true,
+      "detail": "RoundClosed (#2)"
+    },
+    {
+      "name": "a tampered allocation with a valid proof is refused on the ledger",
+      "ok": true,
+      "detail": "tx FAILED, BadProof (#6), round still open"
     },
     {
       "name": "clearing price is 0.99",
@@ -222,118 +271,118 @@
   "costs": {
     "create_round": [
       {
-        "hash": "84565cacdfa45e275a1c0b7863dbac07411fb849ce0fb549b42a78ef30f554fb",
+        "hash": "7f52c9debd20f7174d1f616e6c8a8eff9662bb6cca408ffcf4db5495287b5c42",
         "status": "SUCCESS",
-        "ledger": 6329341,
-        "feeCharged": 2770962,
-        "instructions": 1957006,
+        "ledger": 6331634,
+        "feeCharged": 2802982,
+        "instructions": 1966893,
         "diskReadBytes": 0,
-        "writeBytes": 1408
+        "writeBytes": 1472
       }
     ],
     "set_eligible": [
       {
-        "hash": "2cb82ddb8a298527e88ab6e3846d2808ebf0c4c7b7faf37ab6cb464224c2d68f",
+        "hash": "ffdf419d2973cd28164d25f6528f5792cc59b89535904d43e66b73aecde811e2",
         "status": "SUCCESS",
-        "ledger": 6329342,
-        "feeCharged": 5019042,
-        "instructions": 1499793,
+        "ledger": 6331635,
+        "feeCharged": 5076947,
+        "instructions": 1500091,
         "diskReadBytes": 0,
         "writeBytes": 1152
       }
     ],
     "submit_bid": [
       {
-        "hash": "bedb86b2793198263fb2821cf024ac56de540107d8a74a23f184dc99fdcfa455",
+        "hash": "bcc187072818bb325c8d8b2a0f90d329b9cf62c64b734d9843a65583921bd07b",
         "status": "SUCCESS",
-        "ledger": 6329343,
-        "feeCharged": 2627024,
-        "instructions": 30813214,
+        "ledger": 6331636,
+        "feeCharged": 2659641,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "950f8d3685640e322b3091ff5a5d4b2da18d3041c259a84b29c211a9d683d211",
+        "hash": "6574670ec8a57ad1f670f2f3d8ac585a3e7c32618ef7d80217ee8c91ef62fe70",
         "status": "SUCCESS",
-        "ledger": 6329344,
-        "feeCharged": 2627022,
-        "instructions": 30813214,
+        "ledger": 6331637,
+        "feeCharged": 2659637,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "f781c68bbef9d3f1eb0d982b7fbf8eb1803fac1f1ac07c6b94bc3ef614f049a5",
+        "hash": "b1db8ed75bcacd4352b02b7ef133f1a949f077f784c9f56f7850a1c7d7a83c69",
         "status": "SUCCESS",
-        "ledger": 6329345,
-        "feeCharged": 2626626,
-        "instructions": 30813322,
+        "ledger": 6331638,
+        "feeCharged": 2659634,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "976dfd6b559a26dc5bace5587f97401e3762d0a9cc44a1f7d22cbc6bf397aba4",
+        "hash": "0ca8ee31563bd6e987307f8f72026dfb2ffc36ccaabf2131862890d9822f3b3e",
         "status": "SUCCESS",
-        "ledger": 6329346,
-        "feeCharged": 2626624,
-        "instructions": 30813214,
+        "ledger": 6331639,
+        "feeCharged": 2659630,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "8072a0ac4ad716e9ec0739040d9edc451c635821bc939b1f4a60d1b132fd4d48",
+        "hash": "cfd113b7b1862906eab8f558c0fd96ad0c74e63424fb3c9540df56e78cb75947",
         "status": "SUCCESS",
-        "ledger": 6329347,
-        "feeCharged": 2626620,
-        "instructions": 30813214,
+        "ledger": 6331640,
+        "feeCharged": 2659627,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "cbe06b1456e857fe06eb96e8ea0f79f1924fd037806309d6b95a0e5438b748ce",
+        "hash": "22202c9c5419caedcff2beb3e145b7eca7ea15bd57bdc4492330ad23e0664c4d",
         "status": "SUCCESS",
-        "ledger": 6329348,
-        "feeCharged": 2626617,
-        "instructions": 30813214,
+        "ledger": 6331641,
+        "feeCharged": 2659624,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "4ad4d5a8935086903a9a065bc9badd05afce1e2bacf1327145175b2eaeab5121",
+        "hash": "06ac9711fb2aae5385430f1c8930b5fe90d7c95a82e0a136206ccbb7620492a8",
         "status": "SUCCESS",
-        "ledger": 6329349,
-        "feeCharged": 2626613,
-        "instructions": 30813214,
+        "ledger": 6331642,
+        "feeCharged": 2659621,
+        "instructions": 36102851,
         "diskReadBytes": 116,
         "writeBytes": 1504
       },
       {
-        "hash": "7d45595a7b897658e841b30950bf2089b9c4e1504105594a3362fa2013c7a853",
+        "hash": "1d4f693d59b890b2cf2c3cc9c97fe3a6f89b3fb3abcfff1917bd4a10a7de575f",
         "status": "SUCCESS",
-        "ledger": 6329350,
-        "feeCharged": 2626610,
-        "instructions": 30813214,
+        "ledger": 6331643,
+        "feeCharged": 2659618,
+        "instructions": 36102418,
         "diskReadBytes": 116,
         "writeBytes": 1504
       }
     ],
     "finalize": [
       {
-        "hash": "1eaa60e7c76ea734259c3526a2800a54bdb3ea940adc7f92272d39ed707cd5cb",
+        "hash": "e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93",
         "status": "SUCCESS",
-        "ledger": 6329357,
-        "feeCharged": 1616133,
-        "instructions": 39537972,
+        "ledger": 6331652,
+        "feeCharged": 1635832,
+        "instructions": 39555728,
         "diskReadBytes": 0,
         "writeBytes": 932
       }
     ],
     "settle": [
       {
-        "hash": "b73ac4c28e26c3ddabcbd9fd5f67cd48bdd14c985186fe01c788b3187ed1f21e",
+        "hash": "542a1f9887302728de2fee07c74d59c6be91b53b0c10a6ab314634160808e402",
         "status": "SUCCESS",
-        "ledger": 6329358,
-        "feeCharged": 443030,
-        "instructions": 6329549,
+        "ledger": 6331653,
+        "feeCharged": 447751,
+        "instructions": 6333129,
         "diskReadBytes": 1044,
         "writeBytes": 6184
       }

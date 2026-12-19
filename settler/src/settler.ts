@@ -1,4 +1,4 @@
-import type { Keypair } from "@stellar/stellar-sdk";
+import { Contract, TransactionBuilder, nativeToScVal, xdr, type Keypair } from "@stellar/stellar-sdk";
 import type { Chain } from "@tranche/chain";
 import { clear, type ClearingResult, N_SLOTS } from "@tranche/clearing";
 import { commitment, openSealed, type BoxKeypair, type Opening } from "@tranche/core";
@@ -49,7 +49,7 @@ export type Log = (msg: string, extra?: Record<string, unknown>) => void;
 
 /**
  * The settler: reads sealed bids from chain events, decrypts the openings with
- * its X25519 key, runs the clearing rule and finalizes (proof in Zk mode,
+ * its Baby Jubjub key, runs the clearing rule and finalizes (proof in Zk mode,
  * on-chain reveals in Reveal mode), then settles.
  */
 export class Settler {
@@ -175,6 +175,45 @@ export class Settler {
       if (m) return Number(m[1]);
       throw e;
     }
+  }
+
+  /**
+   * Cheat on purpose, for the demo: send `finalize` with a tampered allocation and the real proof as a
+   * real transaction, so the refusal is on the ledger (a FAILED tx anyone can open), not just a
+   * simulation. Simulating the tampered call fails, so the footprint and fees come from simulating
+   * the honest call: both touch exactly the same storage. Nothing changes on-chain except the fee.
+   */
+  async submitTampered(roundId: number, honest: ClearingResult, forgedAlloc: bigint[], proof: Uint8Array): Promise<{ hash: string; status: string; code: number | null }> {
+    const book = await this.book();
+    const sim = await (book as any).finalize({ round: roundId, clearing_price: honest.clearingPrice, alloc: honest.alloc, proof: Buffer.from(proof) });
+    const built = sim.built;
+    const account = await this.chain.server.getAccount(this.signer.publicKey());
+    const op = new Contract(this.bookId).call(
+      "finalize",
+      nativeToScVal(roundId, { type: "u32" }),
+      nativeToScVal(honest.clearingPrice, { type: "i128" }),
+      xdr.ScVal.scvVec(forgedAlloc.map((a) => nativeToScVal(a, { type: "i128" }))),
+      nativeToScVal(Buffer.from(proof)),
+    );
+    const tx = new TransactionBuilder(account, { fee: String(built.fee), networkPassphrase: this.chain.net.passphrase })
+      .addOperation(op)
+      .setSorobanData(typeof sim.simulationData.transactionData?.build === "function" ? sim.simulationData.transactionData.build() : sim.simulationData.transactionData)
+      .setTimeout(60)
+      .build();
+    tx.sign(this.signer);
+    const hash = Buffer.from(tx.hash()).toString("hex");
+    const sent = await this.chain.server.sendTransaction(tx);
+    if (sent.status === "ERROR") return { hash, status: "REJECTED", code: null };
+    const res: any = await this.chain.server.pollTransaction(hash, { attempts: 30 });
+    let code: number | null = null;
+    try {
+      const diag = (res.diagnosticEventsXdr ?? []).map((e: any) => JSON.stringify(e)).join(" ");
+      const m = /Contract, #(\d+)|"contractError":\s*(\d+)/.exec(diag);
+      if (m) code = Number(m[1] ?? m[2]);
+    } catch {
+      /* diagnostics are optional */
+    }
+    return { hash, status: res.status, code };
   }
 
   /** Zk mode, step 2: submit the proven result. */

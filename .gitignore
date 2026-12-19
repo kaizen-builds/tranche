@@ -14,3 +14,4 @@ deployments/local.json
 .env.*
 !.env.example
 app/public/circuits/
+deployments/runs/*-fresh.json

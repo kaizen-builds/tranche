@@ -17,11 +17,17 @@ const mode = values.mode as "zk" | "reveal";
 const net = loadNet();
 const P = await import("@tranche/settler/prover");
 const prover = { ...P.nodeProver(), proveClear: P.nodeClearProver };
-const code = { load: async (name: keyof typeof WASM) => new Uint8Array(readFileSync(join(REPO_ROOT, WASM[name]))) };
+// Contract code: the local build when present, otherwise the wasm already uploaded to the network
+// (its hashes are in deployments/<network>.json), so a fresh clone runs without Rust.
+const known = existsSync(deploymentPath(net.name)) ? (JSON.parse(readFileSync(deploymentPath(net.name), "utf8")).wasmHashes as Record<string, string>) : {};
+const hashes = Object.fromEntries(Object.keys(WASM).filter((k) => !existsSync(join(REPO_ROOT, WASM[k as keyof typeof WASM])) && known[k]).map((k) => [k, known[k]]));
+const code = { hashes, load: async (name: keyof typeof WASM) => new Uint8Array(readFileSync(join(REPO_ROOT, WASM[name]))) };
 
 console.log(`Tranche e2e on ${net.name} (${mode} mode)\n`);
-// Default: run on the canonical deployment when it exists; --fresh deploys new contracts.
-const use = !values.fresh && existsSync(deploymentPath(net.name)) ? useDeployment(net.name) : undefined;
+// Default: run on the canonical deployment when its demo keys (.env.<network>, never committed) are
+// here; otherwise, or with --fresh, deploy a fresh set of contracts for this run.
+const haveKeys = existsSync(join(REPO_ROOT, `.env.${net.name}`)) || !!process.env.ADMIN_SECRET;
+const use = !values.fresh && haveKeys && existsSync(deploymentPath(net.name)) ? useDeployment(net.name) : undefined;
 console.log(use ? `using deployments/${net.name}.json` : "deploying fresh contracts for this run");
 const rec = await runStory({
   net,
@@ -34,7 +40,8 @@ const rec = await runStory({
 });
 const dir = join(REPO_ROOT, "deployments", "runs");
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, `${net.name}-${mode}-latest.json`), JSON.stringify(rec, null, 2) + "\n");
+// Only canonical runs update the committed run record; fresh runs are written next to it.
+writeFileSync(join(dir, `${net.name}-${mode}-${use ? "latest" : "fresh"}.json`), JSON.stringify(rec, null, 2) + "\n");
 console.log("\nOn-chain cost per call (max over the run):");
 for (const [kind, list] of Object.entries(rec.costs ?? {})) {
   const max = (k: "instructions" | "feeCharged" | "writeBytes") => Math.max(...list.map((c) => c[k] ?? 0));

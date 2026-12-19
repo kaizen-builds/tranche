@@ -47,6 +47,8 @@ export interface StoryStep {
   tx?: string;
   link?: string | null;
   ok?: boolean;
+  /** Set on the finalize step, so a UI can show fills as soon as they are on-chain. */
+  result?: { clearingPrice: string; alloc: string[] };
 }
 
 export interface StoryOptions {
@@ -138,25 +140,49 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const funded = await chain.fundMany(issuer, newAccounts, "100");
   step({ step: `created ${newAccounts.length + 1} fresh accounts (one friendbot call + one createAccount transaction)`, tx: funded ?? undefined });
 
-  // ---------------------------------------------------------------- assets
+  // ---------------------------------------------------------------- seal bids (off-chain, in the background)
+  // A sealed bid needs only the bidder's address, the round id and the book's two public keys, so all
+  // 9 bids (8 investors + the intruder) are encrypted and proven while the contracts deploy.
+  let roundId = 1; // a fresh book's first round
+  if (u) roundId = Number((await ((await chain.reader(u.deployment.contracts.tranche_book, issuer.publicKey())) as any).next_round()).result);
+  const bidOf = (kp: Keypair, price: bigint, qty: bigint, rid: number) =>
+    prepareBid({ bidder: kp.publicKey(), roundId: rid, price, qty, escrow: suggestEscrow(price, qty), reserve: STORY_RESERVE, supply: STORY_SUPPLY, settlerPub: settlerBox.publicKey, auditorPub: auditorBox.publicKey, prover: opts.mode === "zk" ? opts.prover : undefined });
+  const sealAll = (rid: number) => {
+    const ts = Date.now();
+    return Promise.all([...STORY_BIDS.map((b, i) => bidOf(bidders[i], b.price, b.qty, rid)), bidOf(intruder, usd("1.05"), 100n, rid)]).then((all) => ({ all, ms: Date.now() - ts }));
+  };
+  step({ step: opts.mode === "zk" ? "8 investors seal their bids: encrypt to settler + auditor, Groth16 proof that each bid is valid and its encryption is honest" : "8 investors seal their bids (encrypt to settler + auditor)" });
+  let sealing = sealAll(roundId);
+  sealing.catch(() => {}); // awaited below; avoid an unhandled rejection while setup runs
+
+  // ---------------------------------------------------------------- assets and contracts (in parallel)
   const usdcAsset = new Asset("USDC", usdcIssuer.publicKey());
-  const usdcId = u ? u.deployment.contracts.usdc : await chain.deploySac(usdcIssuer, usdcAsset);
-  await Promise.all([
-    ...[...bidders, intruder].map((b) => chain.trustAndPay(usdcIssuer, b, usdcAsset, "1000")),
-    // The issuer needs a USDC trustline to receive the proceeds at settlement.
-    chain.classic(issuer, [Operation.changeTrust({ asset: usdcAsset })]),
-  ]);
-  step({ step: "issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor", detail: usdcId });
+  const usdcP = (async () => {
+    const id = u ? u.deployment.contracts.usdc : await chain.deploySac(usdcIssuer, usdcAsset);
+    // Each investor is the source of its own trustline tx, so these run in parallel.
+    await Promise.all([...bidders, intruder].map((b) => chain.trustAndPay(usdcIssuer, b, usdcAsset, "1000")));
+    step({ step: "issued demo USDC (classic asset + SAC) and paid 1,000 USDC to each investor", detail: id });
+    return id;
+  })();
 
   let tbillId: string;
   let vbid: string;
   let vclear: string;
   let bookId: string;
+  let usdcId: string;
   if (u) {
     ({ tTBILL: tbillId, tranche_book: bookId } = u.deployment.contracts);
     vbid = u.deployment.contracts.verifier_bid!;
     vclear = u.deployment.contracts.verifier_clear!;
     step({ step: "using the deployed contracts", detail: `tranche_book ${bookId}` });
+    const tbillAdmin = await chain.client(tbillId, admin);
+    const [minted] = await Promise.all([
+      (async () => (await (await (tbillAdmin as any).mint({ to: issuer.publicKey(), amount: STORY_SUPPLY * UNIT })).signAndSend()).sendTransactionResponse.hash as string)(),
+      // The issuer needs a USDC trustline to receive the proceeds at settlement.
+      chain.classic(issuer, [Operation.changeTrust({ asset: usdcAsset })]),
+    ]);
+    step({ step: "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund", tx: minted });
+    usdcId = await usdcP;
   } else {
     const hashes: Record<string, string> = {};
     for (const k of Object.keys(WASM) as (keyof typeof WASM)[]) {
@@ -166,36 +192,46 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
       else if (opts.code?.load) hashes[k] = await chain.uploadWasm(issuer, await opts.code.load(k));
       else throw new Error(`no wasm hash or loader for ${k}`);
     }
+    // The settler account deploys the verifiers while the issuer deploys and mints tTBILL.
+    const verifiersP = (async () => {
+      if (opts.mode !== "zk") return [issuer.publicKey(), issuer.publicKey()];
+      const b = (await chain.deploy(settlerAcct, hashes.verifier_bid, null)).contractId;
+      const c = (await chain.deploy(settlerAcct, hashes.verifier_clear, null)).contractId;
+      step({ step: "deployed Groth16 verifiers (bid validity, clearing)", detail: `${b} / ${c}` });
+      return [b, c];
+    })();
     const tbill = await chain.deploy(issuer, hashes.mock_rwa, { admin: issuer.publicKey(), name: "Lagoon T-Bill", symbol: "tTBILL" });
     tbillId = tbill.contractId;
     step({ step: "deployed tTBILL (OpenZeppelin fungible token)", detail: tbillId, tx: tbill.hash });
-    vbid = issuer.publicKey();
-    vclear = issuer.publicKey();
-    if (opts.mode === "zk") {
-      vbid = (await chain.deploy(issuer, hashes.verifier_bid, null)).contractId;
-      vclear = (await chain.deploy(issuer, hashes.verifier_clear, null)).contractId;
-      step({ step: "deployed Groth16 verifiers (bid validity, clearing)", detail: `${vbid} / ${vclear}` });
-    }
-    const book = await chain.deploy(issuer, hashes.tranche_book, {
-      admin: issuer.publicKey(),
-      verifier_bid: vbid,
-      verifier_clear: vclear,
-      usdc: usdcId,
-      settler_pubkey: Buffer.from(settlerBox.publicKey),
-      auditor_pubkey: Buffer.from(auditorBox.publicKey),
-    });
+    const tbillAdmin = await chain.client(tbillId, admin);
+    const minted = await (await (tbillAdmin as any).mint({ to: issuer.publicKey(), amount: STORY_SUPPLY * UNIT })).signAndSend();
+    step({ step: "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund", tx: minted.sendTransactionResponse.hash });
+    [vbid, vclear] = await verifiersP;
+    usdcId = await usdcP;
+    const [book] = await Promise.all([
+      chain.deploy(issuer, hashes.tranche_book, {
+        admin: issuer.publicKey(),
+        verifier_bid: vbid,
+        verifier_clear: vclear,
+        usdc: usdcId,
+        settler_pubkey: Buffer.from(settlerBox.publicKey),
+        auditor_pubkey: Buffer.from(auditorBox.publicKey),
+      }),
+    ]);
     bookId = book.contractId;
     step({ step: "deployed tranche_book", detail: bookId, tx: book.hash });
+    await chain.classic(issuer, [Operation.changeTrust({ asset: usdcAsset })]);
   }
-  const tbillAdmin = await chain.client(tbillId, admin);
-  const minted = await (await (tbillAdmin as any).mint({ to: issuer.publicKey(), amount: STORY_SUPPLY * UNIT })).signAndSend();
-  step({ step: "minted 1,000 tTBILL to the issuer, Lagoon Treasury Fund", tx: minted.sendTransactionResponse.hash });
 
   // ---------------------------------------------------------------- round
+  // Open the round only once the bids are sealed, so the bidding window just has to cover the
+  // 9 transactions below (about 5 s each on testnet), not the proving.
+  const sealed = await sealing;
+  step({ step: `all 9 bids sealed and proven in ${(sealed.ms / 1000).toFixed(1)} s (while the contracts deployed)` });
   const asIssuer = await chain.client(bookId, issuer);
   const startLedger = (await chain.server.getLatestLedger()).sequence;
   const now = Math.floor(Date.now() / 1000);
-  const closeAt = now + (opts.biddingSecs ?? 40);
+  const closeAt = now + (opts.biddingSecs ?? 75);
   const revealUntil = closeAt + 600;
   const settleBy = closeAt + (opts.settleWindowSecs ?? 40 * 86_400);
   const created = await (
@@ -210,33 +246,43 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
       mode: opts.mode === "zk" ? 0 : 1,
     })
   ).signAndSend();
-  const roundId = Number(created.result);
-  step({ step: `issuer opened round ${roundId}: 1,000 tTBILL, reserve 0.95 USDC, ${opts.mode} mode; supply escrowed`, tx: created.sendTransactionResponse.hash, kind: "create_round" });
+  const gotRound = Number(created.result);
+  step({ step: `issuer opened round ${gotRound}: 1,000 tTBILL, reserve 0.95 USDC, ${opts.mode} mode; supply escrowed`, tx: created.sendTransactionResponse.hash, kind: "create_round" });
+  let bids = sealed.all;
+  if (gotRound !== roundId) {
+    // Someone else opened a round on this book in the meantime: the commitments bind the round id.
+    roundId = gotRound;
+    bids = (await sealAll(roundId)).all;
+  }
 
   const elig = await (await (asIssuer as any).set_eligible({ round: roundId, addrs: bidders.map((b) => b.publicKey()), ok: true })).signAndSend();
   step({ step: "issuer approved 8 investors (allowlist)", tx: elig.sendTransactionResponse.hash, kind: "set_eligible" });
 
   // ---------------------------------------------------------------- bids
-  const bidOf = (kp: Keypair, price: bigint, qty: bigint) =>
-    prepareBid({ bidder: kp.publicKey(), roundId, price, qty, escrow: suggestEscrow(price, qty), reserve: STORY_RESERVE, supply: STORY_SUPPLY, settlerPub: settlerBox.publicKey, auditorPub: auditorBox.publicKey, prover: opts.mode === "zk" ? opts.prover : undefined });
+  const contractErr = (e: unknown) => {
+    const m = /Error\(Contract, #(\d+)\)/.exec(String((e as Error)?.message ?? e));
+    return m ? Number(m[1]) : null;
+  };
+  /** Simulates a bid; resolves to the contract error code, or null if it would be accepted. */
+  const tryBid = async (kp: Keypair, args: any) => {
+    try {
+      const c = await chain.client(bookId, kp);
+      void (await (c as any).submit_bid({ round: roundId, bidder: kp.publicKey(), ...args })).simulationData;
+      return null;
+    } catch (e) {
+      return contractErr(e);
+    }
+  };
 
-  // The unapproved wallet is refused (simulation fails with NotEligible = #1).
-  try {
-    const p = await bidOf(intruder, usd("1.05"), 100n);
-    const c = await chain.client(bookId, intruder);
-    await (await (c as any).submit_bid({ round: roundId, bidder: intruder.publicKey(), ...p.args })).signAndSend();
-    check("unapproved wallet is refused", false, "bid was accepted");
-  } catch (e) {
-    const msg = String((e as Error).message ?? e);
-    check("unapproved wallet is refused", /Error\(Contract, #1\)/.test(msg), "NotEligible (#1)");
-  }
+  // The unapproved wallet is refused (NotEligible = #1).
+  const intruderCode = await tryBid(intruder, bids[8].args);
+  check("unapproved wallet is refused", intruderCode === 1, intruderCode === 1 ? "NotEligible (#1)" : `got ${intruderCode}`);
 
-  // Proofs and encryption run in parallel; submission is sequential because each
-  // bid takes the next slot (parallel simulations would predict the same footprint).
-  step({ step: opts.mode === "zk" ? "8 investors seal their bids: encrypt to settler + auditor, Groth16 bid-validity proof each" : "8 investors seal their bids (encrypt to settler + auditor)" });
-  const prepared = await Promise.all(STORY_BIDS.map((s, i) => bidOf(bidders[i], s.price, s.qty)));
-  const placed: (Awaited<ReturnType<typeof bidOf>> & { slot: number; tx: string })[] = [];
-  for (const [i, p] of prepared.entries()) {
+  // Submission is sequential because each bid takes the next slot (parallel simulations would
+  // predict the same footprint).
+  const placed: (typeof bids[number] & { slot: number; tx: string })[] = [];
+  for (let i = 0; i < 8; i++) {
+    const p = bids[i];
     const c = await chain.client(bookId, bidders[i]);
     const sent = await (await (c as any).submit_bid({ round: roundId, bidder: bidders[i].publicKey(), ...p.args })).signAndSend();
     const pl = { ...p, slot: Number(sent.result), tx: sent.sendTransactionResponse.hash as string };
@@ -244,12 +290,19 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
     step({ step: `investor ${STORY_BIDS[i].name} placed a sealed bid (slot ${pl.slot}); escrow ${Number(pl.escrow) / 1e7} USDC`, tx: pl.tx, kind: "submit_bid" });
   }
 
+  // A second bid from the same investor is refused (DuplicateBid = #5).
+  const dupCode = await tryBid(bidders[0], bids[0].args);
+  check("a second bid from the same investor is refused", dupCode === 5, dupCode === 5 ? "DuplicateBid (#5)" : `got ${dupCode}`);
+
   // ---------------------------------------------------------------- close
   const waitS = closeAt - Math.floor(Date.now() / 1000) + 6;
   if (waitS > 0) {
     step({ step: `waiting ${waitS}s for the round to close` });
     await sleep(waitS * 1000);
   }
+  // After close, even an approved investor can't bid (RoundClosed = #2).
+  const lateCode = await tryBid(bidders[1], bids[1].args);
+  check("a bid after close is refused", lateCode === 2, lateCode === 2 ? "RoundClosed (#2)" : `got ${lateCode}`);
 
   // ---------------------------------------------------------------- settle
   const settler = new Settler(chain, bookId, settlerBox, settlerAcct, (m) => step({ step: `settler: ${m}` }), opts.prover?.proveClear);
@@ -258,17 +311,27 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   if (opts.mode === "zk") {
     const proven = await settler.proveZk(roundId, startLedger);
     proveMs = proven.proveMs;
-    // Tamper check on-chain: the real proof with one allocation unit moved from D to E.
+    // Cheat on purpose: the real proof with one unit moved from D to E, sent as a real transaction.
+    // The contract rejects it on the ledger (BadProof = #6) and nothing moves.
     const forged = [...proven.result.alloc];
     forged[3] -= 1n;
     forged[4] += 1n;
-    const code = await settler.simulateFinalize(roundId, proven.result.clearingPrice, forged, proven.proof);
-    check("tampered allocation with a valid proof is rejected on-chain", code === 6, `finalize simulation -> ${code === 6 ? "BadProof (#6)" : code}`);
+    const simCode = await settler.simulateFinalize(roundId, proven.result.clearingPrice, forged, proven.proof);
+    const t = await settler.submitTampered(roundId, proven.result, forged, proven.proof);
+    const after = await settler.round(roundId);
+    const refused = t.status === "FAILED" && after.status === "Open" && simCode === 6;
+    check("a tampered allocation with a valid proof is refused on the ledger", refused, `tx ${t.status}, BadProof (#${simCode}), round still open`);
+    step({ step: "the cheat transaction is on testnet as FAILED", tx: t.hash });
     fin = await settler.submitZk(roundId, proven.result, proven.proof);
   } else {
     fin = await settler.finalizeReveal(roundId, startLedger);
   }
-  step({ step: `settler finalized: clearing price ${Number(fin.result.clearing_price) / 1e7} USDC`, tx: fin.txs[fin.txs.length - 1], kind: opts.mode === "zk" ? "finalize" : "finalize_reveal" });
+  step({
+    step: `settler finalized: clearing price ${Number(fin.result.clearing_price) / 1e7} USDC`,
+    tx: fin.txs[fin.txs.length - 1],
+    kind: opts.mode === "zk" ? "finalize" : "finalize_reveal",
+    result: { clearingPrice: String(fin.result.clearing_price), alloc: fin.result.alloc.map(String) },
+  });
   const settled = await settler.settle(roundId);
   step({ step: `settled: issuer received ${Number(settled.proceeds) / 1e7} USDC`, tx: settled.tx, kind: "settle" });
 
@@ -282,13 +345,8 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const tbillR = await chain.reader(tbillId, settlerAcct.publicKey());
   const bal = async (c: any, who: string) => BigInt((await c.balance({ id: who, account: who })).result);
   check("issuer received exactly 990 USDC", (await bal(usdcR, issuer.publicKey())) === 990n * UNIT);
-  let exact = true;
-  for (let i = 0; i < 8; i++) {
-    const want = expected.alloc[i];
-    const gotT = await bal(tbillR, bidders[i].publicKey());
-    const gotU = await bal(usdcR, bidders[i].publicKey());
-    if (gotT !== want * UNIT || gotU !== 1000n * UNIT - want * expected.clearingPrice) exact = false;
-  }
+  const held = await Promise.all(bidders.map(async (b) => [await bal(tbillR, b.publicKey()), await bal(usdcR, b.publicKey())]));
+  const exact = held.every(([gotT, gotU], i) => gotT === expected.alloc[i] * UNIT && gotU === 1000n * UNIT - expected.alloc[i] * expected.clearingPrice);
   check("every investor holds their allocation and paid exactly 0.99/unit (escrow change refunded)", exact);
   check("book holds no leftover USDC or tTBILL", (await bal(usdcR, bookId)) === 0n && (await bal(tbillR, bookId)) === 0n);
 
@@ -301,10 +359,8 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
 
   // On-chain cost of each contract call kind (from the submitted transactions).
   const costs: StoryRecord["costs"] = {};
-  for (const s of steps) {
-    if (!s.kind || !s.tx) continue;
-    (costs[s.kind] ??= []).push(await measureTx(chain.server, opts.net.passphrase, s.tx));
-  }
+  const measured = await Promise.all(steps.filter((s) => s.kind && s.tx).map(async (s) => [s.kind!, await measureTx(chain.server, opts.net.passphrase, s.tx!)] as const));
+  for (const [k, c] of measured) (costs[k] ??= []).push(c);
 
   const rec: StoryRecord = {
     network: opts.net.name,
