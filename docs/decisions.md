@@ -300,3 +300,13 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
 - **Replay text is clarified at display time.** "All 9 bids" became "8 investor bids, plus 1 from an
   unapproved wallet". The recorded JSON is untouched, so its hash still matches (test added).
 - **Release v0.2.0 notes** cover everything on main since v0.1.0. The tag is made after merge, on main.
+
+## Glass theme (preview, branch glass-ui)
+
+- **Look, not logic.** One style layer at the end of `styles.css` and one home-page section change.
+  No contract, round, wallet or data code changed.
+- **Inspired by, not copied from, a reference site the owner liked:** a frosted pale-blue ground with
+  fine grain, large light headlines, white glass cards, a pill nav and pill buttons. Tranche keeps its
+  own blue, its dot tide hero art and its copy. The reference site's glass-bubble art is not used.
+- **The five full-width colour bands became three big numbers** (clearing price, sealed bids, raised),
+  with the reserve and fills kept as captions, so no fact was dropped.

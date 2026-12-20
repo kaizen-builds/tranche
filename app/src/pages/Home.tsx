@@ -119,12 +119,12 @@ export function Home() {
         </div>
       </section>
 
-      <section className="bands" aria-label="Result of the latest round on testnet">
-        <div className="band b-bg" data-reveal><span>Reserve</span><b><CountUp to={0.95} decimals={2} /> USDC</b></div>
-        <div className="band b-surface" data-reveal><span>Sealed bids</span><b><CountUp to={8} /></b></div>
-        <div className="band b-primary" data-reveal><span>Clearing price</span><b><CountUp to={0.99} decimals={2} /> USDC</b></div>
-        <div className="band b-accent" data-reveal><span>Filled</span><b><CountUp to={300} /> · <CountUp to={250} /> · <CountUp to={300} /> · <CountUp to={150} /></b></div>
-        <div className="band b-ink" data-reveal><span>Raised</span><b><CountUp to={990} /> USDC</b></div>
+      <section className="bigstats" aria-label="Result of the latest round on testnet">
+        <div data-reveal style={{ "--d": 0 } as React.CSSProperties}><b><CountUp to={0.99} decimals={2} /></b><span>USDC clearing price,<br />paid by every winner</span></div>
+        <i className="slash" aria-hidden="true" />
+        <div data-reveal style={{ "--d": 1 } as React.CSSProperties}><b><CountUp to={8} /></b><span>sealed bids,<br />reserve 0.95</span></div>
+        <i className="slash" aria-hidden="true" />
+        <div data-reveal style={{ "--d": 2 } as React.CSSProperties}><b><CountUp to={990} /></b><span>USDC raised, filled<br />300 · 250 · 300 · 150</span></div>
       </section>
 
       <section className="split" data-reveal>
