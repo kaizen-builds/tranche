@@ -6,7 +6,8 @@ import { AUDIT_DEMO, ago, auditorKeyFor, loadLastRun } from "../lib/lastRun.ts";
 import { sealedBidsFromHorizon } from "../lib/horizon.ts";
 import { chain } from "../lib/rpc.ts";
 import { loadConfig, loadRound } from "../lib/book.ts";
-import { usdc, hex } from "../lib/format.ts";
+import { usdc, hex, fillLabel } from "../lib/format.ts";
+import { auditCsv, auditJson } from "../lib/auditreport.ts";
 import type { Sandbox } from "../lib/sandbox-data.ts";
 import { loadSandbox } from "../lib/sandbox-data.ts";
 import { auditorFromQuery, auditorHash, sameAuditorView } from "../lib/urlsafety.ts";
@@ -89,7 +90,19 @@ export function Auditor({ query }: { query: URLSearchParams }) {
     setError(null);
     show(c.book, String(c.round), !sameAuditorView({ book: c.book, round: String(c.round) }, { book, round }));
   };
+  const [showKey, setShowKey] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
+  function download(kind: "json" | "csv") {
+    if (!rows) return;
+    const at = new Date().toISOString();
+    const body = kind === "json" ? auditJson({ book, round, clearingPrice: price, source, at }, rows) : auditCsv(rows);
+    const url = URL.createObjectURL(new Blob([body], { type: kind === "json" ? "application/json" : "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tranche-audit-${book.slice(0, 6)}-round${round}.${kind}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   // After a check, bring the result into view (it sits below the form).
   const resultRef = useRef<HTMLElement>(null);
   useEffect(() => { if (rows) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [rows]);
@@ -178,7 +191,15 @@ export function Auditor({ query }: { query: URLSearchParams }) {
           <div className="form">
             <label>Book contract<input className="mono" value={book} onChange={(e) => setBook(e.target.value.trim())} /></label>
             <label>Round<input value={round} onChange={(e) => setRound(e.target.value)} /></label>
-            <label>Auditor key (hex, testnet demo)<input className="mono" type="password" value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={isMain ? "the main book's key is private" : "64 hex characters"} /></label>
+            <label>Auditor key (hex, testnet demo)
+              <span className="keyfield">
+                <input aria-label="Auditor key" className="mono" type={showKey ? "text" : "password"} value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={isMain ? "the main book's key is private" : "64 hex characters"} />
+                <button type="button" className="ghost small" onClick={() => setShowKey((v) => !v)} aria-pressed={showKey}>{showKey ? "Hide" : "Show"}</button>
+              </span>
+              <small className={`keystate ${key ? "has" : ""}`} role="status">
+                {key ? <>Key loaded: {key.length} characters, ends …{key.slice(-4)}{filled ? " (filled in for this book)" : ""}</> : "No key yet"}
+              </small>
+            </label>
             <button className="primary" disabled={busy || !key} onClick={open}>{busy ? "Decrypting…" : "Decrypt and check"}</button>
           </div>
           {!filled && saved && key !== saved && (
@@ -189,7 +210,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
               The key you typed was for the other book, so it was cleared. Each key opens only its own book. Paste it again if it is for this one.
             </p>
           )}
-          <p className="fine"><Shield size={13} /> {key && filled ? "Key filled in for this book. " : ""}Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
+          <p className="fine"><Shield size={13} /> Demo grade: throwaway testnet keys, kept in this browser and never put in a link. A real auditor keeps the key offline.</p>
           {ignored.length > 0 && <p className="blocked">The link's {ignored.join(" and ")} {ignored.length > 1 ? "were" : "was"} not valid, so the page opened {opts[0].label.toLowerCase()} instead.</p>}
           <ErrorNote error={error} />
         </div>
@@ -216,7 +237,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
           />
           <div className="tablewrap">
           <table className="table stack">
-            <thead><tr><th>Slot</th><th>Bidder</th><th>Price</th><th>Qty</th><th>Escrow</th><th>Filled</th><th>Commitment</th><th>Bid tx</th></tr></thead>
+            <thead><tr><th>Slot</th><th>Bidder</th><th>Price</th><th>Qty</th><th>Escrow</th><th>Filled (of bid qty)</th><th>Commitment</th><th>Bid tx</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.slot} className={r.alloc && r.alloc > 0n ? "won" : price !== null ? "lost" : ""}>
@@ -225,7 +246,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
                   <td data-label="Price" className="mono"><b>{usdc(r.price)}</b></td>
                   <td data-label="Qty" className="mono">{String(r.qty)}</td>
                   <td data-label="Escrow" className="mono">{usdc(r.escrow, 0)}</td>
-                  <td data-label="Filled" className="mono">{r.alloc === undefined ? "—" : String(r.alloc)}</td>
+                  <td data-label="Filled" className="mono">{fillLabel(r.alloc, r.qty)}</td>
                   <td data-label="Commitment">{r.match ? <span className="pill ok"><Check size={12} /> matches</span> : <span className="pill bad"><Cross size={12} /> differs</span>}</td>
                   <td data-label="Bid tx"><Tx hash={r.tx} /></td>
                 </tr>
@@ -236,6 +257,11 @@ export function Auditor({ query }: { query: URLSearchParams }) {
           {price !== null && (
             <p className="fine">Every filled bid is at or above {usdc(price)} and every bid below it got nothing. You can check that against the table.</p>
           )}
+          <div className="actions exportrow">
+            <button className="ghost small" onClick={() => download("json")}>Download report (JSON)</button>
+            <button className="ghost small" onClick={() => download("csv")}>Download bids (CSV)</button>
+            <span className="fine">The decrypted bids, fills and match results. The key is not included.</span>
+          </div>
         </section>
       )}
     </>
