@@ -19,7 +19,7 @@ test("short, hex and timeLeft", () => {
   assert.equal(short("GABC", 3), "GABC");
   assert.equal(hex([0, 15, 255]), "000fff");
   const now = Date.now() / 1000;
-  assert.match(timeLeft(now + 90), /^1m 3\ds$/);
+  assert.match(timeLeft(now + 95), /^1m 3\ds$/); // 95 s, not 90: a few ms of delay must not round down to 1m 29s
   assert.match(timeLeft(now + 2 * 86400 + 3 * 3600 + 5), /^2d 3h$/);
   assert.equal(timeLeft(now - 10), "0m 00s");
 });
