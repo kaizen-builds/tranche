@@ -326,3 +326,12 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   ends …abcd", and a Show button reveals it.
 - **Old state.** Everything the site saves sits under `tranche.` keys. The footer has "Forget this
   browser's Tranche data" and the saved-run banner has "Forget it". Other sites' data is untouched (tested).
+
+## Evidence page (20 Dec)
+
+- Added docs/evidence.md: round 5 as one decision log, the 8 bids with escrow, sealed price and quantity,
+  fill, payment and refund, every refusal, the cheat transaction, replay, timing and limits.
+- Every line carries a label: LIVE (re-checked by `npm run verify` and CI), TESTNET (a linked transaction) or
+  SCRIPTED (chosen by the demo script). The investors are scripted accounts, and the page says so.
+- Refusals that are simulated say "none (simulation)" instead of pointing at a transaction that does not exist.
+- No app change.

@@ -25,6 +25,7 @@ honest view of what we haven't proven yet.
 | One click, no wallet | [Run a whole round for me](https://tranche-pi.vercel.app/#/run): 2 min 20 s to 4 min in your browser (six measured runs: 140 to 219 s), 10 checks |
 | Latest round on testnet | [Round 5, public view](https://tranche-pi.vercel.app/#/round/CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574/5) |
 | Check it from a terminal | `npm install && npm run verify` (read-only, 19 checks against testnet) |
+| Proof, one page | [docs/evidence.md](docs/evidence.md): round 5's decision log, the 8 bids and their fills, every refusal, the cheat tx, replay, timing and limits, each line labelled LIVE, TESTNET or SCRIPTED |
 | Code | [contracts](contracts/) · [circuits](circuits/) · [settler](settler/) · [app](app/) · [threat model](docs/threat-model.md) · [design log](docs/decisions.md) |
 
 ![The judge run in the browser](docs/img/run.png)
@@ -87,6 +88,7 @@ The site is static and holds no keys. Every key is generated in your browser, fo
 
 | Claim | Evidence |
 |---|---|
+| The whole round on one page | [docs/evidence.md](docs/evidence.md) |
 | A fresh judge run works end to end | [Run a round](https://tranche-pi.vercel.app/#/run) (10 checks, each tx linked); six measured browser runs took 140 to 219 s ([decisions](docs/decisions.md)) |
 | A cheating settler is refused on-chain | [Failed finalize tx `22dd89b7…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) (real proof sent with one allocation changed, `BadProof`) |
 | Testnet slow? A labelled replay | [Verified replay](https://tranche-pi.vercel.app/#/run?replay=1) of round 5: "Replay, not live", sends nothing, re-reads every recorded tx and the round's result on testnet (7 checks, `app/test/replay.test.ts`) |
