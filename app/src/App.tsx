@@ -16,6 +16,7 @@ import { useReveal } from "./motion.tsx";
 import { navActive, stripSecrets } from "./lib/urlsafety.ts";
 import { loadLastRun } from "./lib/lastRun.ts";
 import { loadSandbox } from "./lib/sandbox-data.ts";
+import { forgetEverything } from "./lib/forget.ts";
 
 /**
  * Keys never travel in links. Any key-like part of the address (query or hash, any form) is removed
@@ -204,6 +205,12 @@ export function App() {
         </div>
         <div className="foot-base">
           <span>Testnet only · unaudited · no real assets</span>
+          <button className="linkish" onClick={() => {
+            if (!window.confirm("Forget everything Tranche saved in this browser? This clears your last run, your issuer desk, your bids list and any auditor keys. Testnet data on Stellar is not affected.")) return;
+            forgetEverything();
+            window.location.hash = "#/";
+            window.location.reload();
+          }}>Forget this browser's Tranche data</button>
           <span className="mono">Groth16 · BN254 · Soroban</span>
         </div>
       </footer>

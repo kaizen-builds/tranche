@@ -4,7 +4,8 @@ import { DEPLOYMENT, NET } from "../lib/env.ts";
 import { ago, loadLastRun, saveLastRun } from "../lib/lastRun.ts";
 import { browserProver } from "../lib/prover.ts";
 import { Tx, ErrorNote, PageHead } from "../ui.tsx";
-import { usdc } from "../lib/format.ts";
+import { usdc, fillLabel } from "../lib/format.ts";
+import { forgetEverything } from "../lib/forget.ts";
 import { Arrow, Check, Clock, Cross, Eye, Lock, Shield } from "../icons.tsx";
 
 const Replay = lazy(() => import("./Replay.tsx").then((m) => ({ default: m.Replay })));
@@ -161,7 +162,10 @@ export function Run({ query }: { query: URLSearchParams }) {
       {restored && rec && (
         <p className="restored" data-reveal>
           <span>{`Your last run, saved in this browser: finished ${ago(rec.finishedAt ?? new Date().toISOString())}, round ${rec.roundId}, ${rec.checks.filter((c) => c.ok).length} of ${rec.checks.length} checks passed.`}</span>
-          <button className="ghost small" onClick={start}>Run a new one</button>
+          <span className="actions">
+            <button className="ghost small" onClick={start}>Run a new one</button>
+            <button className="ghost small" onClick={() => { forgetEverything(); window.location.reload(); }}>Forget it</button>
+          </span>
         </p>
       )}
 
@@ -218,7 +222,7 @@ export function Run({ query }: { query: URLSearchParams }) {
                           <span className="sealedline"><i /><i /><i /><i /> price</span>
                           <span className="sealedline"><i /><i /><i /> qty</span>
                           <span className="slot-foot">
-                            {alloc !== undefined ? <b className="alloc">{won ? `filled ${alloc}` : "not filled"}</b> : <span className="dim">sealed</span>}
+                            {alloc !== undefined ? <b className="alloc">{fillLabel(alloc)}</b> : <span className="dim">sealed</span>}
                             <Tx hash={s.tx} />
                           </span>
                         </>
