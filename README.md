@@ -3,7 +3,7 @@
 [![CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml/badge.svg)](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml)
 [![testnet](https://img.shields.io/badge/Stellar%20testnet-live-1d4ed8)](https://tranche-pi.vercel.app)
 [![evidence](https://img.shields.io/badge/npm%20run%20verify-19%2F19%20checks-0f7b4f)](#check-it-yourself)
-[![tests](https://img.shields.io/badge/tests-89%20passing-0f7b4f)](#tests)
+[![tests](https://img.shields.io/badge/tests-99%20passing-0f7b4f)](#tests)
 [![proofs](https://img.shields.io/badge/Groth16-Circom%202%20%C2%B7%20BN254-14342b)](#how-it-works)
 
 **Sealed bids, many winners, one clearing price that every winner pays, and an auditor can open every bid.**
@@ -118,11 +118,11 @@ Latest `npm run verify` on testnet: **19 checks passed, 0 failed**. Saved output
 
 ## Tests
 
-`npm test` runs 89 tests, and CI runs them on every push plus `npm run verify` against testnet:
+`npm test` runs 99 tests, and CI runs them on every push plus `npm run verify` against testnet:
 
 | Suite | Count | What |
 |---|---|---|
-| TypeScript (`npm run test:js`) | 46 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging, the Horizon fallback, form checks, keys stripped from links, nav, the verified replay |
+| TypeScript (`npm run test:js`) | 56 | clearing rule vs shared vectors, commitments, encryption round trips, witness builders, event paging, the Horizon fallback, form checks, keys stripped from links, nav, the verified replay, fill labels, auditor export, forgetting saved data |
 | Circuits (`npm run test:circuits`) | 10 | valid bids prove; invalid bids, wrong ciphertexts, wrong keys, tampered clearing and skipped tie order can't be proven |
 | Rust (`npm run test:rust`) | 33 | contract rules (eligibility, close, duplicate, full, refunds, claim, cancel, TTL), public-input wiring, real proofs on the verifier |
 
