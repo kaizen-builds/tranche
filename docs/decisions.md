@@ -310,3 +310,19 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   own blue, its dot tide hero art and its copy. The reference site's glass-bubble art is not used.
 - **The five full-width colour bands became three big numbers** (clearing price, sealed bids, raised),
   with the reserve and fills kept as captions, so no fact was dropped.
+
+## Tester round: six usability bugs
+
+- **Wallet chooser.** Escape closes it, focus moves into it on open and back to the button on close.
+  Each wallet is one tappable row with a one-line hint.
+- **Auditor export.** After a check, the auditor can download the result as JSON or CSV: every
+  decrypted bid, its fill and whether it matches its commitment. The key is never in the file (tested).
+- **Empty closed rounds.** With no bids there is nothing to prove, so the settler button is hidden and
+  the card says the escrow returns to the issuer after settle-by, through the contract's existing
+  `cancel_expired`. No contract change.
+- **Fill labels.** One helper (`fillLabel`, tested) says "150 of 400 tTBILL, partial" where the bid's
+  size is known (auditor) and "150 tTBILL filled" where it is sealed (public pages).
+- **Auditor key field.** A filled key no longer looks blank: a line says "Key loaded: 64 characters,
+  ends …abcd", and a Show button reveals it.
+- **Old state.** Everything the site saves sits under `tranche.` keys. The footer has "Forget this
+  browser's Tranche data" and the saved-run banner has "Forget it". Other sites' data is untouched (tested).

@@ -753,3 +753,25 @@ input:focus { background: #fff; }
 .statcell.accent, .statcell.ink { background: transparent; color: var(--ink); }
 .statcell.accent b { color: var(--accent-ink); }
 .statcell.accent span, .statcell.accent small, .statcell.ink span, .statcell.ink small { color: var(--dim); }
+.keyfield { display: flex; gap: 0.4rem; align-items: center; }
+.keyfield input { flex: 1; min-width: 0; }
+.keystate { font-size: 0.78rem; color: var(--dim); }
+.keystate.has { color: var(--accent-ink); }
+.exportrow { margin-top: 1rem; align-items: center; }
+.emptyround { flex-basis: 100%; margin: 0.4rem 0 0; }
+
+/* wallet chooser: a glass sheet, one tappable row per wallet */
+.walletpick { gap: 0.6rem; padding: 1.1rem; border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 22px; background: rgba(255, 255, 255, 0.82); box-shadow: var(--glass-shadow), 0 30px 60px -36px rgba(16, 38, 84, 0.5); }
+.walletpick > p { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; font-size: 1.05rem; margin-bottom: 0.2rem; }
+.walletpick .testnet-only { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.walletpick .wrow { gap: 0.1rem; padding: 0.35rem; border-radius: 16px; background: rgba(6, 18, 42, 0.035); }
+.walletpick .wrow > button, .walletpick .wrow > a { display: flex; justify-content: space-between; align-items: center; text-align: left; font-weight: 600; font-size: 0.98rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(16, 38, 84, 0.08); }
+.walletpick .wrow > button::after, .walletpick .wrow > a::after { content: "→"; color: var(--primary); font-weight: 500; transition: transform 0.2s; }
+.walletpick .wrow > button:hover:not(:disabled)::after, .walletpick .wrow > a:hover::after { transform: translateX(3px); }
+.walletpick .wrow > button:focus-visible, .walletpick .wrow > a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.walletpick .wrow small { padding: 0.2rem 0.9rem 0.3rem; }
+.walletpick > .ghost.small { margin-top: 0.2rem; }
+.linkish { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; color: #b8c7d4; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; backdrop-filter: none; }
+.linkish:hover { color: #fff; }
+.restored .actions { display: inline-flex; gap: 0.4rem; }
+.pickfoot { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.2rem; }
