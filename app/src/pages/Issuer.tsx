@@ -259,7 +259,13 @@ function RoundCard({ sb, id, startLedger, busy, act, say }: { sb: Sandbox; id: n
         <a className="button ghost small" href={`#/round/${sb.book}/${id}`}>Public page</a>
         <a className="button ghost small" href={`#/auditor?book=${sb.book}&round=${id}`}>Audit</a>
         {catchingUp && <span className="dim small" role="status">Done. Waiting for testnet RPC to show it…</span>}
-        {round.status === 0 && closed && (
+        {round.status === 0 && closed && round.active === 0 && (
+          <p className="fine emptyround" role="status">
+            No bids were placed, so there is nothing to prove or settle. Your {String(round.supply)} tTBILL stays in escrow until{" "}
+            {new Date(Number(round.settle_by) * 1000).toLocaleDateString()}; after that anyone can cancel the round and it goes back to you.
+          </p>
+        )}
+        {round.status === 0 && closed && round.active > 0 && (
           <button
             className="primary small"
             disabled={busy}
