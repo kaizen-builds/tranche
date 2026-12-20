@@ -39,3 +39,13 @@ export function roundInputProblem(supply: string, reserve: string, mins: string)
   if (Number(mins) > 7 * 24 * 60) return "The bidding window can be at most 7 days (10,080 minutes).";
   return null;
 }
+
+/** How much of a bid was filled. With the bid's quantity (known to the auditor), says full or partial. */
+export function fillLabel(alloc: bigint | string | undefined, qty?: bigint | string): string {
+  if (alloc === undefined) return "not settled yet";
+  const a = BigInt(alloc);
+  if (a === 0n) return "not filled";
+  if (qty === undefined) return `${a} tTBILL filled`;
+  const q = BigInt(qty);
+  return `${a} of ${q} tTBILL, ${a >= q ? "full" : "partial"}`;
+}

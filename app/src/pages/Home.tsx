@@ -22,7 +22,7 @@ function Book() {
   let cum = 0;
   return (
     <div className="chart" data-reveal role="img" aria-label="Cumulative demand reaches the 1,000 unit supply at bid D, price 0.99, which becomes the clearing price for every winner">
-      <div className="chead mono"><span>Bid, price</span><span>Demand, highest price first</span><span>Gets</span></div>
+      <div className="chead mono"><span>Bid, price</span><span>Demand, highest price first</span><span>Filled / bid</span></div>
       {BOOK.map(([name, price, qty, alloc], i) => {
         const from = cum;
         cum += qty;

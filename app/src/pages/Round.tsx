@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { latestRoundOnChain, loadRound, statusLabel, InputError, MODE, type BidView, type ResultView, type RoundView } from "../lib/book.ts";
-import { usdc, hex, timeLeft } from "../lib/format.ts";
+import { usdc, hex, timeLeft, fillLabel } from "../lib/format.ts";
 import { Addr, Badge, ErrorNote, PageHead, Stats, Empty } from "../ui.tsx";
 import { Eye, Lock } from "../icons.tsx";
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
@@ -127,7 +127,7 @@ export function Round({ book, id }: { book?: string; id: number }) {
                 </dl>
                 <div className="fillbar"><i style={{ width: `${a ? Number((a * 100n) / max) : 0}%` }} /></div>
                 <footer>
-                  <b className="mono">{a === undefined ? "—" : String(a)}</b>
+                  <b className="mono">{fillLabel(a, b.revealed ? b.qty : undefined)}</b>
                   <span className="mono dim" title={hex(b.commitment)}>{hex(b.commitment).slice(0, 10)}…</span>
                 </footer>
               </article>

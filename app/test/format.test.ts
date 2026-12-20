@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseUsd, usdc, short, timeLeft, hex, roundInputProblem } from "../src/lib/format.ts";
+import { fillLabel, parseUsd, usdc, short, timeLeft, hex, roundInputProblem } from "../src/lib/format.ts";
 
 test("parseUsd reads up to 7 decimals and rejects junk", () => {
   assert.equal(parseUsd("0.99"), 9_900_000n);
@@ -36,4 +36,13 @@ test("round form: bad supply, reserve or window is refused with a reason", () =>
   assert.match(roundInputProblem("1000", "0.95", "0")!, /window/);
   assert.match(roundInputProblem("1000", "0.95", "")!, /window/);
   assert.match(roundInputProblem("1000", "0.95", "99999")!, /7 days/);
+});
+
+test("fill labels say how much of the bid was filled, in tTBILL", () => {
+  assert.equal(fillLabel(0n, 200n), "not filled");
+  assert.equal(fillLabel(300n, 300n), "300 of 300 tTBILL, full");
+  assert.equal(fillLabel(150n, 400n), "150 of 400 tTBILL, partial");
+  assert.equal(fillLabel(150n), "150 tTBILL filled");
+  assert.equal(fillLabel("0"), "not filled");
+  assert.equal(fillLabel(undefined), "not settled yet");
 });
