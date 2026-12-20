@@ -68,6 +68,20 @@ export function Invest(props: { book?: string; round?: string } = {}) {
     setPicking(false);
     setWalletErr(null);
   }
+  // Escape closes the chooser (and stops waiting for a wallet). Focus goes into it on open and back on close.
+  const pickRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const wasPicking = useRef(false);
+  useEffect(() => {
+    if (picking) {
+      pickRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+      const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); cancelPick(); } };
+      document.addEventListener("keydown", onKey);
+      wasPicking.current = true;
+      return () => document.removeEventListener("keydown", onKey);
+    }
+    if (wasPicking.current) { wasPicking.current = false; openRef.current?.focus(); }
+  }, [picking]);
   function showShowcase() {
     setBook(DEPLOYMENT.contracts.tranche_book);
     setRoundId(String(LATEST_RUN.roundId));
@@ -221,11 +235,11 @@ export function Invest(props: { book?: string; round?: string } = {}) {
                 </p>
               )}
               {!picking ? (
-                <button className="primary" onClick={() => { setPicking(true); setWalletErr(null); varialInstalled().then(setHasVarial); }}>
+                <button className="primary" ref={openRef} onClick={() => { setPicking(true); setWalletErr(null); varialInstalled().then(setHasVarial); }}>
                   Connect a wallet (Varial, formerly Freighter; xBull; Albedo)
                 </button>
               ) : (
-                <div className="walletpick" role="group" aria-labelledby="wp-head">
+                <div className="walletpick" role="group" aria-labelledby="wp-head" ref={pickRef}>
                   <p id="wp-head"><b>Choose a wallet.</b> <span className="testnet-only">Testnet only. No real money.</span></p>
                   {WALLETS.map((w) => {
                     const missing = w.id === WALLETS[0].id && hasVarial === false;
@@ -241,7 +255,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
                       </div>
                     );
                   })}
-                  <button className="ghost small" onClick={cancelPick}>{waiting ? "Cancel (stop waiting)" : "Cancel"}</button>
+                  <div className="pickfoot"><button className="ghost small" onClick={cancelPick}>{waiting ? "Cancel (stop waiting)" : "Cancel"}</button> <small className="dim">or press Esc</small></div>
                 </div>
               )}
               {walletErr && <p className="blocked walleterr" role="alert" ref={errRef}>{walletErr}</p>}
