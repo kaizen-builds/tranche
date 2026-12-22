@@ -82,18 +82,6 @@ export function Tide({ className }: { className?: string }) {
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }
 
-export function Spark({ style }: { style?: React.CSSProperties }) {
-  return (
-    <svg className="spark" style={style} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="12" cy="2.5" r="1.6" />
-      <circle cx="12" cy="21.5" r="1.6" />
-      <circle cx="2.5" cy="12" r="1.6" />
-      <circle cx="21.5" cy="12" r="1.6" />
-    </svg>
-  );
-}
-
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo">

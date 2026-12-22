@@ -16,7 +16,6 @@ export const Shield = (p: { size?: number }) => <I {...p}><path d="M12 3 4.5 6v5
 export const Coins = (p: { size?: number }) => <I {...p}><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 16.5c.9.3 1.9.5 3 .5 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4" /></I>;
 export const Clock = (p: { size?: number }) => <I {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></I>;
 export const Arrow = (p: { size?: number }) => <I {...p}><path d="M5 12h14M13 6l6 6-6 6" /></I>;
-export const Spark = (p: { size?: number }) => <I {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /></I>;
 export const Users = (p: { size?: number }) => <I {...p}><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5" /><path d="M16 5.5a3 3 0 0 1 0 6M18 14.3c1.6.7 2.6 2.4 3 4.7" /></I>;
 export const Doc = (p: { size?: number }) => <I {...p}><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></I>;
 export const Github = ({ size = 18 }: { size?: number }) => (

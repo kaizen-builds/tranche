@@ -1,7 +1,7 @@
 import { DEPLOYMENT, LATEST_RUN } from "../lib/env.ts";
 import { Addr, Tx } from "../ui.tsx";
 import { go } from "../App.tsx";
-import { Tide, Spark } from "../Tide.tsx";
+import { Tide } from "../Tide.tsx";
 import { CountUp } from "../motion.tsx";
 
 const BOOK = [
@@ -80,51 +80,38 @@ export function Home() {
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01 / 06</span> Allocation for primary issuance of tokenized assets</p>
+          <p className="eyebrow rise" style={{ "--d": 0 } as React.CSSProperties}><span>01 / 06</span> Sales of tokenized assets, on Stellar</p>
           <h1 className="rise" style={{ "--d": 1 } as React.CSSProperties}>
-            Sealed bids. One fair price. <em>Many winners.</em>
+            Seal the bids. <em>Prove the split.</em>
           </h1>
           <p className="lede rise" style={{ "--d": 2 } as React.CSSProperties}>
-            Investors bid a price and a quantity, sealed. Fair here means one rule for all: every winner pays the same
-            clearing price, set where demand meets supply, and the marginal bid gets a partial fill. A zero-knowledge
-            proof shows the contract that the rule was followed. An auditor can open every bid.
+            Tranche sells one asset to many approved investors. Each sends a sealed price and quantity. One rule sets one
+            price for every winner, and the contract accepts the result only with a zero-knowledge proof.
           </p>
           <div className="cta rise" style={{ "--d": 3 } as React.CSSProperties}>
             <button className="primary big" onClick={() => go("/run")}>Run a whole round for me <span className="arrow">→</span></button>
-            <a className="button ghost big" href={lastRound}>See the latest showcase round</a>
           </div>
           <p className="fine rise" style={{ "--d": 4 } as React.CSSProperties}>
-            2 min 20 s to 4 min, all in your browser: fresh testnet accounts, real Groth16 proofs, real settlement. No wallet
-            or keys needed. Testnet slow? <a href="#/run?replay=1">Watch a verified replay</a> (labelled, not live).
+            2 min 20 s to 4 min on testnet. No wallet needed. Or <a href="#/run?replay=1">watch a verified replay</a> (labelled, not live).
           </p>
         </div>
         <div className="hero-art">
           <Tide className="tide" />
-          <aside className="factcard" aria-label="Latest showcase round on testnet">
-            <p className="mono">Round {LATEST_RUN.roundId} · settled on testnet</p>
+          <aside className="storycard" aria-label="What happened in the latest showcase round on testnet">
+            <p className="when"><span>Round {LATEST_RUN.roundId}, scripted investors</span> <b>Real testnet transactions</b></p>
+            <h2>The settler tried to cheat.</h2>
+            <p className="what">It took a real proof and changed one investor's share. The contract refused it. <Tx hash={cheatTx} label="See the failed transaction" /></p>
+            <h3>Then the honest result settled</h3>
             <dl>
-              <dt>Sealed bidders</dt><dd>8</dd>
-              <dt>Winners</dt><dd>4</dd>
-              <dt>Clearing price</dt><dd>0.99 USDC, for all</dd>
-              <dt>Marginal bid</dt><dd>150 of 400</dd>
-              <dt>Cheating settler</dt><dd><Tx hash={cheatTx} label="tx failed" /></dd>
-              <dt>Auditor</dt><dd><a href="#/auditor">8 of 8 bids match</a></dd>
+              <div><dt>Sealed bids</dt><dd>8</dd></div>
+              <div><dt>Winners</dt><dd>4</dd></div>
+              <div><dt>Every winner paid</dt><dd>0.99 <small>test USDC</small></dd></div>
+              <div><dt>Issuer received</dt><dd>990 <small>test USDC</small></dd></div>
             </dl>
+            <p className="more"><a href={lastRound}>See the round</a> <a href="#/auditor">Try the auditor's view</a></p>
           </aside>
-          <Spark style={{ left: "6%", top: "10%" }} />
-          <Spark style={{ right: "12%", bottom: "8%", width: 22 }} />
-          <i className="dot" style={{ left: "38%", top: "6%" }} />
-          <i className="dot sm" style={{ right: "4%", top: "16%" }} />
-          <i className="dot sm" style={{ left: "10%", bottom: "18%" }} />
+          <i className="dot sm" style={{ right: "4%", top: "10%" }} />
         </div>
-      </section>
-
-      <section className="bigstats" aria-label="Result of the latest round on testnet">
-        <div data-reveal style={{ "--d": 0 } as React.CSSProperties}><b><CountUp to={0.99} decimals={2} /></b><span>USDC clearing price,<br />paid by every winner</span></div>
-        <i className="slash" aria-hidden="true" />
-        <div data-reveal style={{ "--d": 1 } as React.CSSProperties}><b><CountUp to={8} /></b><span>sealed bids,<br />reserve 0.95</span></div>
-        <i className="slash" aria-hidden="true" />
-        <div data-reveal style={{ "--d": 2 } as React.CSSProperties}><b><CountUp to={990} /></b><span>USDC raised, filled<br />300 · 250 · 300 · 150</span></div>
       </section>
 
       <section className="split" data-reveal>
