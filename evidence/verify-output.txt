@@ -1,4 +1,4 @@
-# npm run verify, 2026-12-19T12:46Z, commit 9640371
+# npm run verify, 2026-12-22T12:40Z, commit d21e3dd
 
 > verify
 > node evidence/verify.mjs
