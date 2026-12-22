@@ -73,7 +73,7 @@ export function Market() {
     <>
       <PageHead n="Market" label="Who it's for" title={<>Primary sales of <em>tokenized assets.</em></>}>
         Tranche is for an issuer, or the placement desk working for one, that sells a slice of a tokenized fund, T-bill or
-        debt issue to a short list of approved investors and wants a fair price without anyone seeing the book.
+        debt issue to a short list of approved investors and wants a fair price without showing the book to the public.
       </PageHead>
 
       <section data-reveal>

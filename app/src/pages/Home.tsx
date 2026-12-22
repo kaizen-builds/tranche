@@ -49,7 +49,7 @@ const STEPS = [
   ["Open", "The issuer escrows 1,000 tTBILL in the book and approves who may bid."],
   ["Seal", "Each browser commits to its bid, encrypts it to the settler and auditor, and proves in zero knowledge that the bid is valid and the encryption is honest."],
   ["Clear", "The settler proves one uniform price and the fills. The contract checks the proof against the sealed bids."],
-  ["Settle", "Tokens to winners, USDC to the issuer, escrow change back. Losing bids stay sealed for good."],
+  ["Settle", "Tokens to winners, USDC to the issuer, escrow change back. Losing bids are never published."],
 ];
 
 const DIFF = [
@@ -135,7 +135,7 @@ export function Home() {
             Demand stacks up from the highest price. It meets the tranche at <b>0.99</b>, so A, B and C fill in full, D
             gets the last 150, and everyone pays the same price.
           </p>
-          <p className="fine">On-chain, nobody sees a single price. Not even a winner's.</p>
+          <p className="fine">No bid's own price is ever written on-chain, not even a winner's. One can be worked out: D was filled in part, so D bid exactly the clearing price.</p>
         </div>
         <Book />
       </section>
@@ -192,7 +192,7 @@ export function Home() {
             </div>
           ))}
         </div>
-        <p className="fine" data-reveal>Every claim on this page has a check behind it: <a href="https://github.com/kaizen-builds/tranche#evidence-index">evidence index</a>.</p>
+        <p className="fine" data-reveal>The evidence behind this page, claim by claim: <a href="https://github.com/kaizen-builds/tranche#evidence-index">evidence index</a>.</p>
         <p className="contracts" data-reveal>
           {Object.entries(DEPLOYMENT.contracts).map(([k, v]) => v && <span key={k}><i className="mono">{k}</i> <Addr id={v} /></span>)}
         </p>
@@ -200,8 +200,8 @@ export function Home() {
           <summary>Honest limits</summary>
           <ul>
             <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
-            <li>The settler sees bid openings after close. It can't change the result, and every bid it can open is proven to be the committed one. Hiding bids from the settler too needs MPC.</li>
-            <li>The auditor key in the judge run is a throwaway testnet key, kept only in your tab.</li>
+            <li>The settler sees bid openings after close. It can't change the result without the proof failing, as long as the trusted setup was honest, and every bid it opens is proven to be the committed one. Hiding bids from the settler too needs MPC.</li>
+            <li>The auditor key in the judge run is a throwaway testnet key, saved only in this browser with the run and never put in a link.</li>
             <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
             <li>Escrow is rounded up to 50 USDC buckets, so it shows a coarse upper bound on price × quantity. 8 slots.</li>
           </ul>

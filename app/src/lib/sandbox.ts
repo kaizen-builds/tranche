@@ -26,7 +26,7 @@ export async function setupSandbox(progress: Progress): Promise<Sandbox> {
   const usdcIssuer = Keypair.random();
   const settlerAcct = Keypair.random();
   progress("creating issuer, USDC issuer and settler accounts (friendbot)");
-  await chain.fundMany(issuer, [usdcIssuer, settlerAcct], "500");
+  await chain.fundMany(issuer, [usdcIssuer, settlerAcct]);
 
   progress("deploying your tTBILL token (OpenZeppelin fungible, you are the admin)");
   const tbill = await chain.deploy(issuer, DEPLOYMENT.wasmHashes.mock_rwa, { admin: issuer.publicKey(), name: "Lagoon T-Bill", symbol: "tTBILL" });
@@ -99,7 +99,7 @@ export async function addDemoInvestors(s: Sandbox, n: number, progress: Progress
   const issuer = Keypair.fromSecret(s.issuerSecret);
   const fresh = Array.from({ length: n }, () => Keypair.random());
   progress(`creating ${n} demo investor accounts`);
-  await chain.fundMany(issuer, fresh, "50");
+  await chain.fundMany(issuer, fresh);
   progress("paying each 1,000 demo USDC");
   await Promise.all(fresh.map((k) => chain.trustAndPay(Keypair.fromSecret(s.usdcIssuerSecret), k, usdcAsset(s), "1000")));
   const start = s.investors.length;

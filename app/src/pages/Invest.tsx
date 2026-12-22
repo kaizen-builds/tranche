@@ -199,7 +199,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
     <>
       <PageHead n="Investor" label="Place a sealed bid" title={<>Bid without <em>showing your hand.</em></>}>
         Your price and quantity never leave this browser in the clear. It commits to the bid, proves it is valid in zero
-        knowledge, and encrypts it to the settler and auditor. Your escrow is rounded, so it doesn't give your bid away.
+        knowledge, and encrypts it to the settler and auditor. Your escrow is public but rounded up, so it shows only an upper limit on your bid.
       </PageHead>
       {notice && <p className="restored" role="status">{notice}</p>}
       <p className={`roundstatus top ${status ? (status.open ? "open" : "closed") : "loading"}`} role="status" aria-live="polite">
@@ -302,7 +302,7 @@ export function Invest(props: { book?: string; round?: string } = {}) {
         <div className="form inline">
           <label>Price per unit (USDC)<input value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label>Quantity<input value={qty} onChange={(e) => setQty(e.target.value)} /></label>
-          <label>Escrow posted (public)<input readOnly value={escrow !== null ? usdc(escrow, 0) : "—"} /></label>
+          <label>Escrow posted (public)<input readOnly value={escrow !== null ? usdc(escrow, 0) : "..."} /></label>
           <button
             className="primary"
             disabled={!!busy || blocked !== null}

@@ -17,11 +17,14 @@ export function Round({ book, id }: { book?: string; id: number }) {
   useEffect(() => {
     if (book) return;
     const main = DEPLOYMENT.contracts.tranche_book;
+    let live = true; // left the page before testnet answered: don't pull the visitor back
     const goTo = (r: number) => {
+      if (!live) return;
       history.replaceState(null, "", `#/round/${main}/${r}`);
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     };
     void latestRoundOnChain(main).then((r) => goTo(r || LATEST_RUN.roundId), () => goTo(LATEST_RUN.roundId));
+    return () => { live = false; };
   }, [book]);
 
   useEffect(() => {
@@ -91,9 +94,9 @@ export function Round({ book, id }: { book?: string; id: number }) {
           items={[
             { label: "Reserve", value: `${usdc(round.reserve)}`, sub: "USDC per unit" },
             { label: "Sealed bids", value: `${round.active}`, sub: `of 8 slots` },
-            { label: "Clearing price", value: result ? usdc(result.clearing_price) : "—", sub: result ? "USDC, paid by every winner" : "after the proof", tone: "primary" },
-            { label: "Sold", value: result ? `${result.sold}` : "—", sub: `of ${round.supply} units`, tone: "accent" },
-            { label: "Raised", value: result ? usdc(result.clearing_price * result.sold, 0) : "—", sub: "USDC to the issuer", tone: "ink" },
+            { label: "Clearing price", value: result ? usdc(result.clearing_price) : "...", sub: result ? "USDC, paid by every winner" : "after the proof", tone: "primary" },
+            { label: "Sold", value: result ? `${result.sold}` : "...", sub: `of ${round.supply} units`, tone: "accent" },
+            { label: "Raised", value: result ? usdc(result.clearing_price * result.sold, 0) : "...", sub: "USDC to the issuer", tone: "ink" },
           ]}
         />
       </section>

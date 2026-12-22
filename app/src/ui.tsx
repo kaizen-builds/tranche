@@ -84,6 +84,7 @@ export function ErrorNote({ error }: { error: unknown }) {
     "13": "InsufficientEscrow",
     "16": "InvalidParams",
   };
+  if (/insufficient_ba/i.test(msg)) return <p className="error">This account doesn't have enough testnet XLM for the network fee. Nothing was sent. Get free testnet XLM from friendbot, then try again.</p>;
   return <p className="error">{code ? `Contract refused it. ${names[code] ?? `error #${code}`}.` : msg.slice(0, 300)}</p>;
 }
 

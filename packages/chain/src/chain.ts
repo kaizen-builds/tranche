@@ -14,6 +14,12 @@ import {
 } from "@stellar/stellar-sdk";
 import type { Net } from "./net.ts";
 
+/**
+ * XLM each demo account starts with. Testnet storage fees move a lot: one sealed bid was quoted 0.3 XLM
+ * on 19 Dec 2026 and about 70 XLM on 22 Dec. Friendbot gives the sponsor 10,000, so leave room.
+ */
+export const DEMO_XLM = "500";
+
 export class Chain {
   readonly net: Net;
   readonly server: rpc.Server;
@@ -43,7 +49,7 @@ export class Chain {
    * Fund many fresh accounts with one friendbot call: `sponsor` is funded by
    * friendbot and creates the others in a single transaction.
    */
-  async fundMany(sponsor: Keypair, others: Keypair[], startingBalance = "50"): Promise<string | null> {
+  async fundMany(sponsor: Keypair, others: Keypair[], startingBalance = DEMO_XLM): Promise<string | null> {
     await this.fund(sponsor.publicKey());
     if (others.length === 0) return null;
     return this.classic(

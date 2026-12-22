@@ -137,7 +137,7 @@ export async function runStory(opts: StoryOptions): Promise<StoryRecord> {
   const auditorBox: BoxKeypair = await keypairFromSeed(auditorSeed);
 
   const newAccounts = u ? [intruder, ...bidders] : [usdcIssuer, settlerAcct, intruder, ...bidders];
-  const funded = await chain.fundMany(issuer, newAccounts, "100");
+  const funded = await chain.fundMany(issuer, newAccounts);
   step({ step: `created ${newAccounts.length + 1} fresh accounts (one friendbot call + one createAccount transaction)`, tx: funded ?? undefined });
 
   // ---------------------------------------------------------------- seal bids (off-chain, in the background)

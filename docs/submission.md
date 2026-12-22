@@ -1,76 +1,105 @@
 # Submission kit
 
-Everything needed for the DoraHacks page and the demo video. Numbers here match the README and the
-latest testnet run (round 5 on the canonical book).
+Everything for the DoraHacks page. Numbers here match the README and round 5 on the main testnet book.
+Deadline: 29 December 2026, 20:00 UTC. Aim for 17:00 UTC.
 
 ## Checklist
 
-- [x] Public repo, CI green, 82 tests
+- [x] Public repo, CI green, 99 tests (56 TypeScript, 10 circuit, 33 Rust)
 - [x] Live app on testnet: https://tranche-pi.vercel.app
-- [x] `npm run verify`: 19/19 against testnet
-- [x] Judge run in the browser: 10 checks, every step linked to stellar.expert
+- [x] `npm run verify`: 19 of 19 against testnet
+- [x] Judge run in the browser: 10 checks, every transaction linked to stellar.expert
 - [x] Screenshots in `docs/img/` (used in the README)
 - [x] LICENSE, NOTICE, threat model, design log
-- [ ] Demo video, under 3 minutes (script below)
-- [ ] DoraHacks page (copy below)
-- [ ] One bid placed with a real Varial (formerly Freighter) wallet on the Investor page
-- [ ] A real interview quote or pilot letter for the market page, if one exists. Do not invent one.
+- [ ] One bid placed with a real Varial (formerly Freighter) wallet. Steps below. Hash: none yet
+- [ ] Demo video, 2 min 40 s: [docs/video-script.md](video-script.md)
+- [ ] DoraHacks page: copy below
 
-## Demo video script (about 2 min 45 s)
+## The real wallet bid (about 10 minutes, on a computer)
 
-Record the browser at 1280 × 800. Start the run before recording, or cut the waiting.
+Our test machine used a stand-in for the wallet, so this one needs a person. Testnet only. Use a new wallet
+account with nothing in it, and never share its recovery phrase.
 
-| Time | Screen | Say |
-|---|---|---|
-| 0:00 | Home page hero | "Tranche lets an issuer sell a slice of a tokenized asset to many approved investors at one fair price, without anyone seeing the book." |
-| 0:15 | Market page, problem section | "Today a bookrunner sees every order by phone and email. Investors shade their price, and losers can't check the allocation." |
-| 0:30 | Run page, press Start | "This runs a whole round on Stellar testnet from this tab. No wallet, no server keys." |
-| 0:45 | Bids sealing, slots locking | "Eight investors seal their bids. Each proof shows the bid is valid and that its encrypted copy for the settler and auditor is honest." |
-| 1:05 | Log: unapproved, duplicate, late bid refused | "An unapproved wallet, a second bid and a late bid are all refused by the contract." |
-| 1:20 | Log: cheat transaction FAILED, open the link | "Here the settler cheats: it sends the real proof with one unit moved. The proof no longer matches, so the contract refuses it. This failed transaction is on testnet." |
-| 1:40 | Price card and filled slots | "The honest proof clears at 0.99. A, B and C fill in full, D gets a partial 150. Everyone pays 0.99. The issuer gets 990 USDC." |
-| 2:00 | Result card, 10 of 10 | "Ten independent checks, all linked." |
-| 2:10 | Auditor page, Decrypt and check | "The auditor opens every bid and each one matches its on-chain commitment. The public never sees a losing bid." |
-| 2:30 | Public round page | "This is what everyone else sees: commitments, escrows, one price, the fills." |
-| 2:40 | Repo README | "Contracts, circuits and tests are open. Run `npm run verify` to check it all against testnet." |
+1. Install the Varial extension from the store page the site links to. In its settings, choose Network, then **Test Net**. If it says the account is not funded, press its Friendbot button.
+2. Copy your address from Varial. It starts with G.
+3. Open https://tranche-pi.vercel.app/#/issuer and press **Set up my desk**. Wait for it to finish.
+4. Under "Open a round", set the bidding window to **30** minutes and press **Open round**.
+5. Under "Approve investors", paste your address and press **Approve**.
+6. Open the Investor page in the same browser. Press **Connect a wallet**, choose **Varial**, and approve in the popup.
+7. "Approved for round" should say yes. Press **get 1,000 demo USDC** and approve in the popup.
+8. Leave the price at 1.00 and the quantity at 200. Press **Seal and submit** and approve in the popup. The popup may show a network fee of about 70 XLM. That is free testnet XLM.
+9. A receipt appears with a transaction link. Copy that link. That is the hash.
+
+Before it goes in the README it is checked: the transaction succeeded, it calls `submit_bid`, and its signer is the
+wallet address, not a key made by the site.
 
 ## DoraHacks copy
 
-**Name:** Tranche
+**Name**
 
-**One line:** Sealed book-building for tokenized assets on Stellar: one uniform clearing price for every
-winner, no individual bid price published, checked on-chain with a zero-knowledge proof.
+Tranche
 
-**Description:**
+**One line**
 
-Tranche helps an issuer, or the placement desk working for one, sell a tranche of a tokenized fund,
-T-bill or debt issue to a short list of approved investors.
+Sealed bids, one fair price, many winners. Tranche sells a slice of a tokenized asset to many approved investors on Stellar, and a zero-knowledge proof shows the split followed the rule.
 
-The problem: in a normal book-build every order goes to the bookrunner. Whoever runs the book sees every
-price and size. Investors shade their bids, the issuer raises less, and losing investors can't check
-that allocation was fair.
+**Links**
 
-How Tranche works:
+- Live app: https://tranche-pi.vercel.app
+- Repo: https://github.com/kaizen-builds/tranche
+- Evidence, one page: https://github.com/kaizen-builds/tranche/blob/main/docs/evidence.md
+- Demo video: add the link once it is recorded, or leave this line out
 
-- The issuer escrows the asset in a Soroban contract and approves investors.
-- Each investor seals a bid in the browser: a Poseidon commitment, an escrow rounded up to 50 USDC, and
-  a Groth16 proof that the bid is valid and that its encrypted copies for the settler and auditor
-  hold exactly that bid (verifiable encryption).
-- After close, the settler proves the clearing: one uniform price, full fills above it, an ordered
-  partial fill at it. The contract rebuilds all 28 public inputs from its own storage and verifies the
-  proof on-chain.
-- Settlement delivers the asset to winners, pays the issuer, and refunds escrow change. Losing bids are
-  never published. An auditor can decrypt and check every bid.
+**Tags**
 
-What a judge can check in a few minutes: the live app runs a full round on testnet from the browser,
-with 10 checks including a cheating settler's transaction that fails on the ledger. `npm run verify`
-re-checks the canonical deployment (19 checks).
+Stellar, Soroban, RWA, zero-knowledge, Groth16, auctions
 
-Built with Soroban (soroban-sdk 30), Circom 2 and snarkjs (Groth16 on BN254, BN254 host functions),
-OpenZeppelin Contracts for Stellar, Stellar Wallets Kit.
+**Description** (paste everything between the lines)
 
-Honest limits: testnet only and unaudited, 8 slots per round, the settler sees openings after close,
-local trusted setup, manual KYC, no users yet.
+---
 
-**Links:** live app https://tranche-pi.vercel.app · repo https://github.com/kaizen-builds/tranche ·
-contract `CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574` on testnet.
+## The problem
+
+When an issuer sells a new slice of a tokenized fund, T-bill or bond, many investors want a piece, each at a different price and size. Today one desk collects every order by phone and email. It sees the whole book, and it decides by hand who gets what. Investors bid lower than they would pay, and the ones who miss out can't check that the split was fair.
+
+## What Tranche does
+
+Approved investors each send a sealed bid: a price and a quantity. When bidding closes, one rule decides everything. Every winner pays the same clearing price, set where demand meets supply, and the last bid in gets a partial fill. A zero-knowledge proof shows the contract that the rule was followed. Then the contract pays the issuer, delivers the asset and returns the change. An auditor can open every bid.
+
+## Try it in 4 minutes, no wallet
+
+Open https://tranche-pi.vercel.app and press "Run a whole round for me". Your browser runs a real round on Stellar testnet: 8 sealed bids, three refused bids, a cheating settler whose transaction fails on the ledger, then the real proof, settlement and 10 checks. It takes 2 min 20 s to 4 min. If testnet is slow, a clearly labelled replay is offered instead.
+
+From a terminal: `npm install && npm run verify` runs 19 read-only checks against testnet.
+
+## The proof
+
+- Main contract on testnet: `CBHV63NS4ZF3YDN6KCOCAZO2UV7CEYCW6LOONLBKIJJ6EFFSVPKPO574`
+- Cheating settler refused (this transaction is meant to be failed): https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5
+- Honest clearing proof accepted: https://stellar.expert/explorer/testnet/tx/e504fbf4ddb55f1c79cd4932adfd436ffa34abb9264ec268e532dd4512f82c93
+- Settlement: https://stellar.expert/explorer/testnet/tx/542a1f9887302728de2fee07c74d59c6be91b53b0c10a6ab314634160808e402
+- 99 tests: 56 TypeScript, 10 circuit, 33 Rust
+
+## What is different
+
+Most sealed auctions pick one winner for a fixed lot. A tranche has many buyers. In Tranche a bid is a price and a quantity, several bidders win, they all pay one price, and the split at the margin follows a fixed rule. The proof covers the price and every fill, not only who won.
+
+## Who it is for
+
+Issuers of tokenized funds, T-bills and debt, and the placement desks that sell for them to a short list of approved investors.
+
+## How it is built
+
+Soroban contracts in Rust, Circom 2 circuits with Groth16 proofs on BN254 checked by the contract, OpenZeppelin's Stellar token for the asset, and Stellar Wallets Kit. Each bid also proves that its encrypted copies for the settler and the auditor hold exactly that bid, so nobody can post a bid the auditor can't open. The contract builds all 28 public inputs of the clearing proof from its own storage, so the settler can't choose them.
+
+## What is not done
+
+- Testnet only and not audited. The asset and the USDC are test tokens we issue.
+- The settler sees the bids after close. It can't change the result without the proof failing, as long as the trusted setup was honest.
+- The trusted setup is local. Production needs a public ceremony.
+- Payments, fills and holdings are public. Only the bids are private.
+- KYC is off-chain: the issuer approves addresses by hand.
+- 8 bids per round.
+- No users or pilots yet. The investors in the demo are scripted.
+
+---

@@ -173,8 +173,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
     <>
       <PageHead n="Auditor" label="Decrypt and check" title={<>Open the <em>sealed book.</em></>}>
         Every bid is also encrypted to the auditor and posted on-chain with the bid. With the key, the auditor decrypts
-        each one and recomputes its commitment to show it is exactly the bid the contract accepted. Without it, nobody
-        sees a losing bid.
+        each one and recomputes its commitment to show it is exactly the bid the contract accepted. The public never sees a losing bid; the settler does, after close.
       </PageHead>
 
       <section className="grid2 auditgrid" data-reveal>
@@ -232,7 +231,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             items={[
               { label: "Bids opened", value: `${rows.length}`, sub: "from on-chain events" },
               { label: "Match commitment", value: `${ok} / ${rows.length}`, sub: ok === rows.length ? "consistent" : "mismatch found", tone: ok === rows.length ? "accent" : undefined },
-              { label: "Clearing price", value: price !== null ? usdc(price) : "—", sub: "USDC on-chain", tone: "primary" },
+              { label: "Clearing price", value: price !== null ? usdc(price) : "...", sub: "USDC on-chain", tone: "primary" },
             ]}
           />
           <div className="tablewrap">

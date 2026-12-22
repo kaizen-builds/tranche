@@ -335,3 +335,13 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   SCRIPTED (chosen by the demo script). The investors are scripted accounts, and the page says so.
 - Refusals that are simulated say "none (simulation)" instead of pointing at a transaction that does not exist.
 - No app change.
+
+## 22 December 2026: submission pass
+
+- **Demo accounts start with 500 XLM** (`DEMO_XLM`), up from 50 on the issuer desk and 100 in the judge run. Testnet
+  fees rose about 200 times in three days: `submit_bid` was charged 0.27 XLM on 19 December and 59 XLM on
+  22 December, so every demo bid on the issuer desk failed with `tx_insufficient_balance`. The page now also says that in words.
+- **`npm run verify` keeps 19 checks after the RPC window.** Two checks were skipped once round 5 was older than
+  about 7 days. They now read the same transactions from Horizon.
+- **Copy.** A partly filled bid's price can be worked out, because it sits exactly at the clearing price. The site, README
+  and threat model now say so. The auditor page no longer says nobody can see a losing bid: the settler can, after close.

@@ -73,7 +73,7 @@ token designs: balances and settlement amounts are public here.
 
 | Where | What you see |
 |---|---|
-| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | If testnet's faucet is slow, a **verified replay** of round 5 is offered instead: clearly labelled as a replay, it re-reads every recorded transaction on Horizon (the cheat must show as failed) and the round's result from the contract. Otherwise your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused, **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | If testnet's faucet is slow, a **verified replay** of round 5 is offered instead: clearly labelled as a replay, it re-reads every recorded transaction on Horizon (the cheat must show as failed) and the round's result from the contract. Otherwise your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused (those three are simulated against the contract, so they leave no transaction), **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
 | [Public round](https://tranche-pi.vercel.app/#/round) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
 | [Auditor](https://tranche-pi.vercel.app/#/auditor) | Works with no setup: it opens a public demo book whose auditor key is published on purpose, decrypts all 8 bids and matches each to its on-chain commitment. After a judge run it opens that run's book instead. Each key opens only its own book; the main book's key stays private. Rounds older than RPC's 7-day event window are read from Horizon. |
 | [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
@@ -137,10 +137,11 @@ unapproved wallet is refused.
 | B | 1.01 | 250 | 250 |
 | C | 1.00 | 300 | 300 |
 | D | 0.99 | 400 | **150** (marginal, partial fill) |
-| E–H | 0.98–0.95 | | 0 |
+| E to H | 0.98 to 0.95 | | 0 |
 
 Everyone filled pays **0.99**, and the issuer receives **990 USDC**. On-chain you can see the commitments,
-the clearing price and the allocations. No individual price is ever on-chain, not even a winner's. The
+the clearing price and the allocations. No bid's own price is ever written on-chain, not even a winner's. One can be
+worked out: D was filled in part, so D bid exactly the clearing price. The
 auditor decrypts bid D with the auditor key and checks it against its on-chain commitment.
 
 ## How it works
@@ -196,6 +197,9 @@ Latest ZK story round (round 5, 118 s end to end, 10 of 10 checks):
 | `finalize` | 39,555,728 | 0.1636 XLM |
 | `settle` | 6,333,129 | 0.0448 XLM |
 
+These fees are from round 5 on 19 December 2026. Testnet fees move a lot: on 22 December the same `submit_bid`
+was charged about 59 XLM. It is free testnet XLM, and demo accounts now start with 500.
+
 `submit_bid` verifies a Groth16 proof with 20 public inputs (the bid, both keys and both
 ciphertexts). `finalize` verifies one with 28.
 
@@ -243,6 +247,8 @@ are present, and otherwise deploys fresh contracts. Env var names are in [.env.e
   but hasn't been reviewed externally. See [docs/threat-model.md](docs/threat-model.md).
 - Local trusted setup ([circuits/setup.sh](circuits/setup.sh)). **Production needs a public ceremony.**
 - The escrow amount reveals an upper bound on price × qty (escrow is rounded up to 50 USDC buckets).
+- The result says a little about the bids: a partly filled bid was exactly at the clearing price, a full fill was at or
+  above it, and an unfilled bid was at or below it.
 - N = 8 slots, fixed. Bids are submitted one by one (each takes the next slot).
 
 ## Credits and licenses

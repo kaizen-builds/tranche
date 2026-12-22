@@ -11,6 +11,7 @@ import { Chain, loadNet } from "@tranche/chain";
 import { REPO_ROOT, loadDeployment } from "@tranche/chain/node";
 import { clear } from "@tranche/clearing";
 import { readSealedBids } from "@tranche/settler";
+import { HORIZON, sealedBidsFromHorizon } from "../app/src/lib/horizon.ts";
 
 const net = loadNet();
 const chain = new Chain(net);
@@ -112,15 +113,24 @@ if (!run) {
 
     const bidTx = run.steps.filter((s) => s.kind === "submit_bid").map((s) => s.tx);
     const txInfo = await chain.server.getTransaction(bidTx[0]);
-    if (txInfo.status === "NOT_FOUND") {
+    const fin = run.steps.find((s) => s.kind === "finalize");
+    const sealedOk = (sealed) => {
+      const evC = new Set(sealed.map((e) => e.commitment.toString(16)));
+      return bids.every((b) => evC.has(BigInt("0x" + Buffer.from(b.commitment).toString("hex")).toString(16))) && sealed.every((e) => e.encSettler.length === 160 && e.encAuditor.length === 160);
+    };
+    if (net.name === "testnet" && (process.env.VERIFY_ARCHIVE || txInfo.status === "NOT_FOUND")) {
+      // RPC drops transactions and events after about 7 days. Horizon keeps them, so read the same facts there.
+      ok("every commitment in storage is in its bidder's submit_bid transaction (with both 160-byte verifiable ciphertexts)",
+        sealedOk(await sealedBidsFromHorizon(d.contracts.tranche_book, rid, bids.map((b) => b.bidder))), "read from Horizon");
+      const res = await fetch(`${HORIZON}/transactions/${fin.tx}`);
+      ok("finalize transaction (Groth16 clearing proof) succeeded", res.ok && (await res.json()).successful === true, `${fin.tx}, read from Horizon`);
+    } else if (txInfo.status === "NOT_FOUND") {
       skip("every commitment is in a BidSealed event", "transactions older than RPC retention (~7 days); see explorer links in the run record");
       skip("finalize transaction succeeded", "outside RPC retention; the stored result above proves finalize ran");
     } else {
       const events = await readSealedBids(chain.server, d.contracts.tranche_book, rid, txInfo.ledger - 1);
-      const evC = new Set(events.map((e) => e.commitment.toString(16)));
       ok("every commitment in storage is in a BidSealed event (with both 160-byte verifiable ciphertexts)",
-        bids.every((b) => evC.has(BigInt("0x" + Buffer.from(b.commitment).toString("hex")).toString(16))) && events.every((e) => e.encSettler.length === 160 && e.encAuditor.length === 160));
-      const fin = run.steps.find((s) => s.kind === "finalize");
+        sealedOk(events));
       const ft = await chain.server.getTransaction(fin.tx);
       ok("finalize transaction (Groth16 clearing proof) succeeded", ft.status === "SUCCESS", fin.tx);
     }

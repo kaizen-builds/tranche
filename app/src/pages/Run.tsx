@@ -23,7 +23,7 @@ const STAGES: { label: string; hint: string; done: (s: Step[], rec: StoryRecord 
   { label: "Bidding closes", hint: "80-second window", done: (s) => s.some((x) => /^settler:/.test(x.step)) },
   { label: "Clearing proof", hint: "A cheat fails on-chain, then the real proof", done: (s) => s.some((x) => x.kind === "finalize") },
   { label: "Settlement", hint: "Tokens and USDC move", done: (s) => s.some((x) => x.kind === "settle") },
-  { label: "Checks", hint: "10 checks, each linked", done: (_s, r) => !!r },
+  { label: "Checks", hint: "10 checks, transactions linked", done: (_s, r) => !!r },
 ];
 
 export function Run({ query }: { query: URLSearchParams }) {
@@ -134,7 +134,7 @@ export function Run({ query }: { query: URLSearchParams }) {
       <PageHead n="Judge mode" label="2 min 20 s to 4 min, no wallet" title={<>Run a whole round <em>for me.</em></>}>
         Your browser runs the full story on Stellar testnet. Eight investors seal their bids with zero-knowledge proofs
         made right here. The contract refuses an outsider, a second bid, a late bid and a cheating settler. Then a
-        proof sets one uniform price that every winner pays, and everything settles on-chain, with 10 checks you can click through.
+        proof sets one uniform price that every winner pays, and everything settles on-chain, with 10 checks and a link to every transaction.
       </PageHead>
 
       {state === "idle" && (
@@ -152,7 +152,7 @@ export function Run({ query }: { query: URLSearchParams }) {
             <button className="primary big" onClick={start}>Start the round <span className="arrow">→</span></button>
             <button className="ghost" onClick={() => setReplay(true)}>Testnet slow? Watch a verified replay (not live)</button>
             <p className="fine">
-              Keys are generated in this tab and thrown away. Nothing is sent anywhere except Stellar testnet. Keep the
+              Keys are made in this tab. Only the throwaway auditor key is kept, in this browser with the run. Nothing is sent anywhere except Stellar testnet. Keep the
               tab open for 2 min 20 s to 4 min (six measured runs took 140 to 219 s; it depends on testnet and your machine).
             </p>
           </div>
@@ -235,7 +235,7 @@ export function Run({ query }: { query: URLSearchParams }) {
               </div>
               <div className={`pricecard ${finalized ? "set" : ""}`}>
                 <span>Clearing price</span>
-                <b>{finalized ? `${usdc(finalized.clearingPrice)} USDC` : "—"}</b>
+                <b>{finalized ? `${usdc(finalized.clearingPrice)} USDC` : "..."}</b>
                 <small>{!finalized ? "appears once the proof is verified on-chain" : settledNow ? `issuer received ${usdc(raised!)} USDC` : `proof verified; ${usdc(raised!)} USDC to settle`}</small>
               </div>
             </div>

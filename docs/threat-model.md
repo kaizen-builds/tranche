@@ -24,7 +24,7 @@ Zk mode (the default). Reveal mode is a fallback that publishes every opening af
 | Auditor | yes | yes, after decrypting | yes |
 
 Losing bids are never published. A winner's own price is never published either; only the uniform
-clearing price p* is.
+clearing price p* is. The one price that can be worked out is a partly filled bid's (limit 7).
 
 ## What the chain enforces (no trust needed)
 
@@ -78,11 +78,13 @@ refunds everyone if nobody finalizes by `settle_by`.
 6. **Escrow leaks a bound.** The escrow is public and covers price × qty, so it gives an upper bound
    on bid size. The app rounds it up to a 50 USDC bucket to blur it. Bidders can over-escrow freely
    (the change is refunded).
-7. **Timing and identity.** Bidder addresses, bid times and slot order are public. With only 8 slots
+7. **The result leaks bounds.** The rule is public, so a partly filled bid was exactly at p*, a full fill
+   was at or above it, and an unfilled bid was at or below it.
+8. **Timing and identity.** Bidder addresses, bid times and slot order are public. With only 8 slots
    and an allowlist, the set of possible bidders is small.
-8. **Eligibility** is an issuer-managed allowlist behind `is_eligible`, not real KYC. An identity
+9. **Eligibility** is an issuer-managed allowlist behind `is_eligible`, not real KYC. An identity
    registry can replace it without touching the bid path.
-9. **Test assets only.** tTBILL and demo USDC are issued by this project on testnet. Nothing is
+10. **Test assets only.** tTBILL and demo USDC are issued by this project on testnet. Nothing is
    audited. No mainnet.
 
 ## Attacks considered

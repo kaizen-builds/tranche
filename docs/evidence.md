@@ -76,7 +76,7 @@ transaction on Horizon (the cheat must still show as failed) plus the round's re
 | Fresh contracts and accounts, `npm run e2e -- --fresh` | 135 s, 10 of 10 checks | TESTNET, [output](../evidence/e2e-testnet-fresh.txt) |
 | A judge's browser, [Run a round](https://tranche-pi.vercel.app/#/run) | 140 to 219 s over six measured runs | TESTNET, [decisions](decisions.md) |
 
-The site says "2 min 20 s to 4 min", which matches the slowest and fastest measured browser runs.
+The site says "2 min 20 s to 4 min", which matches the fastest and slowest measured browser runs.
 
 ## Limits
 
