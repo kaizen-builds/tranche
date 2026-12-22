@@ -137,11 +137,16 @@ export function Auditor({ query }: { query: URLSearchParams }) {
       // RPC keeps events for about 7 days. After that, read each bid from its own transaction on Horizon.
       let events = await readSealedBids(chain.server, book, id, 1).catch(() => []);
       let from: "rpc" | "horizon" = "rpc";
-      if (!events.length && state.bids.length) {
-        events = await sealedBidsFromHorizon(book, id, state.bids.map((b) => b?.bidder ?? null));
-        from = "horizon";
+      if (events.length < state.bids.length) {
+        // RPC may still have some of the bids: ask Horizon only for the missing ones.
+        const have = new Set(events.map((e) => e.slot));
+        const rest = await sealedBidsFromHorizon(book, id, state.bids.map((b, slot) => (have.has(slot) ? null : b?.bidder ?? null)));
+        if (rest.length) from = "horizon";
+        events = [...events, ...rest].sort((a, b) => a.slot - b.slot);
       }
       if (!events.length) throw new Error(state.bids.length ? "Couldn't read this round's bid transactions from RPC or Horizon. Try again in a minute." : "This round has no bids yet.");
+      // Never call a book checked when part of it couldn't be read.
+      if (events.length < state.bids.length) throw new Error(`Only ${events.length} of this round's ${state.bids.length} bids could be read from RPC and Horizon. Try again in a minute.`);
       setSource(from);
       const out: Row[] = [];
       for (const e of events) {
@@ -173,7 +178,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
     <>
       <PageHead n="Auditor" label="Decrypt and check" title={<>Open the <em>sealed book.</em></>}>
         Every bid is also encrypted to the auditor and posted on-chain with the bid. With the key, the auditor decrypts
-        each one and recomputes its commitment to show it is exactly the bid the contract accepted. The public never sees a losing bid; the settler does, after close.
+        each one and recomputes its commitment to show it is exactly the bid the contract accepted. The public never sees a losing bid; the settler can, with its key.
       </PageHead>
 
       <section className="grid2 auditgrid" data-reveal>
@@ -220,7 +225,7 @@ export function Auditor({ query }: { query: URLSearchParams }) {
             <div><i><Cross size={18} /></i><p>The main book's auditor key is not published, so its losing bids stay private. Pick <b>Public demo book</b> to try the auditor view, or <a href="#/run">run a round</a> to get a book whose key you hold.</p></div>
           )}
           {source === "horizon" && (
-            <div><i><Check size={18} /></i><p>This round's bid events are past RPC's 7-day window, so each bid was read from its own transaction on Horizon.</p></div>
+            <div><i><Check size={18} /></i><p>This round's bid events are past RPC's 7-day window, so bids were read from their own transactions on Horizon.</p></div>
           )}
         </div>
       </section>

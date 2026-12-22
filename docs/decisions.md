@@ -345,3 +345,14 @@ passed on a local `stellar/quickstart` network (Protocol 30, `--limits testnet`)
   about 7 days. They now read the same transactions from Horizon.
 - **Copy.** A partly filled bid's price can be worked out, because it sits exactly at the clearing price. The site, README
   and threat model now say so. The auditor page no longer says nobody can see a losing bid: the settler can, after close.
+
+## 22 December 2026: final review
+
+- **The settler can read bids during bidding.** The docs and site said "after close". The ciphertexts are in the bid's own
+  event, so the settler's key opens them as soon as a bid is placed. Only our settler software waits. Corrected everywhere.
+- **`cancel_expired` can be blocked.** It refunds every bidder in one transaction, so one account that can't receive USDC makes
+  it fail for all (confirmed in a scratch contract test: it fails, then works once the account can receive again). The fix is a new
+  contract, and a new contract means a new main book and new evidence, so it is written down as a known limit instead.
+- **Auditor page.** It now fills in bids RPC no longer has from Horizon, and stops with a message if any bid is still missing.
+  Before, a partly loaded round could show "5 / 5 consistent" with 8 bids in the book.
+- **Removed** two unused exports, `PUBKEY_LEN` and `readWithdrawnSlots`.

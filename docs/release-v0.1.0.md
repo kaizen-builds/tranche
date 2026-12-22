@@ -14,4 +14,4 @@ First submission build of Tranche for Stellar Hacks: Full Orbit. Stellar **testn
 - `npm run e2e -- --fresh`: 10/10 in 135 s on fresh contracts ([saved output](https://github.com/kaizen-builds/tranche/blob/v0.1.0/evidence/e2e-testnet-fresh.txt))
 - Tests: 39 JS, 10 circuit, 33 Rust
 
-**Known limits:** the settler sees bids in the clear after close, the trusted setup is local (production needs a public ceremony), and eligibility is an allowlist, not KYC. See `docs/threat-model.md` and `SECURITY.md`.
+**Known limits:** the settler can open every bid from the moment it is placed, the trusted setup is local (production needs a public ceremony), and eligibility is an allowlist, not KYC. See `docs/threat-model.md` and `SECURITY.md`.

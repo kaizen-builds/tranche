@@ -60,10 +60,3 @@ export async function readSealedBids(server: rpc.Server, bookId: string, round: 
   }
   return out.sort((a, b) => a.slot - b.slot);
 }
-
-/** Withdrawn slots, to exclude from clearing. */
-export async function readWithdrawnSlots(server: rpc.Server, bookId: string, round: number, startLedger: number): Promise<Set<number>> {
-  const topic = [sym("bid_withdrawn"), nativeToScVal(round, { type: "u32" }).toXDR("base64")];
-  const evs = await readEvents(server, bookId, topic, startLedger);
-  return new Set(evs.map((e) => Number((scValToNative(e.value) as any).slot)));
-}

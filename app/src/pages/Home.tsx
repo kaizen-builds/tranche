@@ -62,8 +62,8 @@ const DIFF = [
 
 // Who can see what, for one round. Everything in the "Public" column is on Stellar for anyone to read.
 const VISIBILITY: [string, string, string, string][] = [
-  ["Bid price and quantity", "Sealed (a commitment)", "After close", "Yes, every bid"],
-  ["Losing bids", "Never", "After close", "Yes"],
+  ["Bid price and quantity", "Sealed (a commitment)", "Yes, with its key", "Yes, every bid"],
+  ["Losing bids", "Never", "Yes, with its key", "Yes"],
   ["Escrow posted", "Yes, rounded up to 50 USDC", "Yes", "Yes"],
   ["Who was approved and who bid", "Yes (addresses)", "Yes", "Yes"],
   ["Clearing price and each fill", "Yes, after settlement", "Yes", "Yes"],
@@ -200,7 +200,7 @@ export function Home() {
           <summary>Honest limits</summary>
           <ul>
             <li>Testnet only and unaudited. tTBILL and USDC here are test assets this project issues.</li>
-            <li>The settler sees bid openings after close. It can't change the result without the proof failing, as long as the trusted setup was honest, and every bid it opens is proven to be the committed one. Hiding bids from the settler too needs MPC.</li>
+            <li>The settler's key can open every bid from the moment it is placed, not only after close. It can't change the result without the proof failing, as long as the trusted setup was honest, and every bid it opens is proven to be the committed one. Hiding bids from the settler too needs MPC.</li>
             <li>The auditor key in the judge run is a throwaway testnet key, saved only in this browser with the run and never put in a link.</li>
             <li>The allowlist is not real KYC. The trusted setup is local; production needs a public ceremony.</li>
             <li>Escrow is rounded up to 50 USDC buckets, so it shows a coarse upper bound on price × quantity. 8 slots.</li>

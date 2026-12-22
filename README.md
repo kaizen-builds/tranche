@@ -48,12 +48,15 @@ fixed lot**. A tranche is sold to many buyers at once, at different sizes. Tranc
 
 | In one round | Public (on Stellar) | Settler | Auditor |
 |---|---|---|---|
-| Bid price and quantity | Sealed (a Poseidon commitment) | After close | Yes, every bid |
-| Losing bids | Never | After close | Yes |
+| Bid price and quantity | Sealed (a Poseidon commitment) | Yes, with its key | Yes, every bid |
+| Losing bids | Never | Yes, with its key | Yes |
 | Escrow posted | Yes, rounded up to 50 USDC | Yes | Yes |
 | Who was approved and who bid | Yes (addresses) | Yes | Yes |
 | Clearing price and each fill | Yes, after settlement | Yes | Yes |
 | Payment and delivery amounts | Yes (ordinary token transfers) | Yes | Yes |
+
+The encrypted bids go on-chain when they are placed, so the settler's key can open them from that moment. Our settler software
+opens them after close, but the contract can't enforce that.
 
 Tranche keeps the **book** private, not the holdings. It does not claim more privacy than confidential
 token designs: balances and settlement amounts are public here.
@@ -73,7 +76,7 @@ token designs: balances and settlement amounts are public here.
 
 | Where | What you see |
 |---|---|
-| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | If testnet's faucet is slow, a **verified replay** of round 5 is offered instead: clearly labelled as a replay, it re-reads every recorded transaction on Horizon (the cheat must show as failed) and the round's result from the contract. Otherwise your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused (those three are simulated against the contract, so they leave no transaction), **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every step links to stellar.expert. |
+| [Run a whole round for me](https://tranche-pi.vercel.app/#/run) | Your browser runs the whole story on testnet: fresh accounts from friendbot, a fresh book deployed from the wasm already on testnet, 8 investors' bids sealed with Groth16 proofs made in the page, an unapproved wallet's bid refused, a second bid refused, a late bid refused (those three are simulated against the contract, so they leave no transaction), **a cheating settler's transaction refused on the ledger**, then the real clearing proof, settlement and checks. Every transaction links to stellar.expert. If testnet's faucet is slow, a **verified replay** of round 5 is offered instead: clearly labelled as a replay, it re-reads every recorded transaction on Horizon (the cheat must show as failed) and the round's result from the contract. |
 | [Public round](https://tranche-pi.vercel.app/#/round) | Everything the chain shows about a round: commitments, rounded escrows, the clearing price and fills. No bid prices. |
 | [Auditor](https://tranche-pi.vercel.app/#/auditor) | Works with no setup: it opens a public demo book whose auditor key is published on purpose, decrypts all 8 bids and matches each to its on-chain commitment. After a judge run it opens that run's book instead. Each key opens only its own book; the main book's key stays private. Rounds older than RPC's 7-day event window are read from Horizon. |
 | [Issuer](https://tranche-pi.vercel.app/#/issuer) / [Investor](https://tranche-pi.vercel.app/#/invest) | Your own desk on testnet: open a round, approve investors (demo keys or your Varial (formerly Freighter), xBull or Albedo wallet), bid sealed, then run the settler and settle. |
@@ -236,11 +239,13 @@ are present, and otherwise deploys fresh contracts. Env var names are in [.env.e
   sits behind `is_eligible`, so an identity registry or a KYC partner can replace it. Not built yet.
 - **Real wallets:** one bid was placed by hand with Albedo. The real Varial and xBull wallets have not been tested.
 - **No users yet:** no pilots, interviews or letters. The market page says so.
-- **The settler sees the bid openings** after close. It can't change the result without the clearing
+- **The settler can open every bid** as soon as it is placed, not only after close, so it could tell a late bidder what others bid. It can't change the result without the clearing
   proof failing on-chain, assuming an honest trusted setup, and verifiable encryption guarantees it can open every accepted bid. Hiding bids from
   the settler too needs MPC or threshold decryption; that is future work.
 - **Settler liveness:** if the settler never finalizes, `cancel_expired` refunds everyone after
-  `settle_by`, but the round doesn't clear.
+  `settle_by`, but the round doesn't clear. That refund is one transaction, so a single bidder whose account can't receive
+  USDC (for example, it removed its trustline) blocks it for everyone until that account can receive again. The fix is to
+  skip a failed refund and leave it for `claim`, as `settle` already does. Not in the deployed contract.
 - **Auditor keys on the site are demo grade:** the judge run's throwaway key is saved in your
   browser's localStorage with the run, and the public demo book's key is published on purpose
   (`deployments/runs/testnet-audit-demo.json`). Neither opens the main book. A real auditor keeps the

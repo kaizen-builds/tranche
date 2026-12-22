@@ -99,7 +99,7 @@ The site says "2 min 20 s to 4 min", which matches the fastest and slowest measu
 
 - Testnet only, unaudited. tTBILL and demo USDC are test assets this project issues itself.
 - The investors are scripted. There are no users, pilots or partners yet.
-- The settler sees every bid after close. It cannot change the result without the proof failing, but it can
+- The settler can open every bid from the moment it is placed. It cannot change the result without the proof failing, but it can
   read the book. Hiding bids from the settler needs MPC or threshold decryption: not built.
 - Escrow is public and shows an upper bound on price times quantity (rounded to 50 USDC).
 - Balances, fills and payments are public token transfers. Tranche seals the book, not the holdings.

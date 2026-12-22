@@ -27,7 +27,7 @@ What was checked on testnet is in [docs/evidence.md](evidence.md#a-bid-from-a-re
 2. Name, one line, links and tags: copy them from below.
 3. Logo: `docs/img/logo-dorahacks.png` (480 × 480).
 4. Description: paste everything between the two lines.
-5. Images, if it asks: `docs/img/run.png`, `docs/img/verdict.png`, `docs/img/auditor.png`.
+5. Images, if it asks: `docs/img/home.png`, `docs/img/round.png`, `docs/img/run.png`, `docs/img/verdict.png`, `docs/img/auditor.png`.
 6. Video: add the link if you have one. The build brief says it is optional.
 7. Open the submitted page in a private window and click every link once.
 
@@ -90,12 +90,12 @@ Issuers of tokenized funds, T-bills and debt, and the placement desks that sell 
 
 ## How it is built
 
-Soroban contracts in Rust, Circom 2 circuits with Groth16 proofs on BN254 checked by the contract, OpenZeppelin's Stellar token for the asset, and Stellar Wallets Kit. Each bid also proves that its encrypted copies for the settler and the auditor hold exactly that bid, so nobody can post a bid the auditor can't open. The contract builds all 28 public inputs of the clearing proof from its own storage, so the settler can't choose them.
+Soroban contracts in Rust, Circom 2 circuits with Groth16 proofs on BN254 checked by the contract, OpenZeppelin's Stellar token for the asset, and Stellar Wallets Kit. Each bid also proves that its encrypted copies for the settler and the auditor hold exactly that bid, so nobody can post a bid the auditor can't open. For the clearing proof, the contract fills in the round, the supply, the reserve and every commitment from its own storage. The settler supplies only the price and the fills, and the proof must show they follow the rule.
 
 ## What is not done
 
 - Testnet only and not audited. The asset and the USDC are test tokens we issue.
-- The settler sees the bids after close. It can't change the result without the proof failing, as long as the trusted setup was honest.
+- The settler can open every bid from the moment it is placed. It can't change the result without the proof failing, as long as the trusted setup was honest.
 - The trusted setup is local. Production needs a public ceremony.
 - Payments, fills and holdings are public. Only the bids are private.
 - KYC is off-chain: the issuer approves addresses by hand.

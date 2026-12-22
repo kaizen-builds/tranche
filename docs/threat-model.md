@@ -9,7 +9,7 @@ Zk mode (the default). Reveal mode is a fallback that publishes every opening af
 |---|---|---|
 | Issuer | Stellar account | Opens a round, escrows the supply, approves investors |
 | Investor | Stellar account, the opening of their own bid (price, qty, salt) | Places one sealed bid per round |
-| Settler | Stellar account (pays fees), Baby Jubjub key `SETTLER_SECRET` | Decrypts bids after close, proves clearing, triggers settlement |
+| Settler | Stellar account (pays fees), Baby Jubjub key `SETTLER_SECRET` | Decrypts bids (its software does this after close), proves clearing, triggers settlement |
 | Auditor | Baby Jubjub key `AUDITOR_SECRET` | Can decrypt and check any bid at any time; never acts on-chain |
 | Public | Everything on the ledger | Watches the round |
 
@@ -20,7 +20,7 @@ Zk mode (the default). Reveal mode is a fallback that publishes every opening af
 | Public | yes | **no** (not even winners') | yes |
 | Other investors | yes | **no** | yes |
 | Issuer | yes | **no** | yes |
-| Settler | yes | yes, after decrypting | yes |
+| Settler | yes | yes, from the moment a bid is placed | yes |
 | Auditor | yes | yes, after decrypting | yes |
 
 Losing bids are never published. A winner's own price is never published either; only the uniform
@@ -57,11 +57,16 @@ refunds everyone if nobody finalizes by `settle_by`.
 ## What is trusted, and the limits
 
 1. **The settler sees every opening.** It can't change the outcome without the clearing proof
-   failing on-chain, assuming the trusted setup (point 4) was honest, but it learns all prices and
-   quantities after close. Removing this needs MPC or threshold decryption among several settlers.
+   failing on-chain, assuming the trusted setup (point 4) was honest, but it can learn every price
+   and quantity. The ciphertexts are public from the moment a bid is placed, so its key opens them during bidding too. Our
+   settler software waits for close; nothing on-chain enforces that. A dishonest settler could tell a late bidder what others
+   bid. Removing this needs MPC or threshold decryption among several settlers.
    Not built.
-2. **Settler liveness.** If the settler never finalizes, nobody loses funds: after `settle_by`,
-   `cancel_expired` returns the escrows and the supply. But the round doesn't clear.
+2. **Settler liveness.** If the settler never finalizes, `cancel_expired` returns the escrows and the supply after
+   `settle_by`. But the round doesn't clear. The refund is one all-or-nothing transaction: if one bidder's account can't
+   receive USDC (it removed its trustline, or the issuer froze it), the refund fails for everyone until that account can
+   receive again. `settle` doesn't have this problem, because it skips a failed push and leaves it for `claim`. The same
+   fix belongs in `cancel_expired`; it is not in the deployed contract.
 3. **The auditor key** opens every bid in the book, past and future. Key rotation means deploying a
    new book. Each judge run on the website makes a throwaway auditor key for its own book and keeps
    it in this browser with the run. The key is never put in a link: any key-like part of an address
@@ -100,4 +105,5 @@ refunds everyone if nobody finalizes by `settle_by`.
 | Out-of-range field elements (aliasing) | The verifier rejects inputs ≥ r; the contract checks commitments and ciphertexts are canonical |
 | Unapproved wallet bids | `NotEligible` (shown in every demo run) |
 | Second bid from the same address, or a ninth bid | `DuplicateBid` / `Full` |
-| Settler disappears | `cancel_expired` refunds everyone after `settle_by` |
+| Settler disappears | `cancel_expired` refunds everyone after `settle_by`, if every bidder's account can receive USDC (limit 2) |
+| Settler reads bids early and tips off a late bidder | Not prevented (limit 1) |

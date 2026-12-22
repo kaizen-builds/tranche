@@ -35,7 +35,7 @@ At each cut, put a small caption on screen: **"Waiting cut. Real time 2 to 4 min
 | 4 | 0:52 to 1:14 | The cheat turns red, then its stellar.expert page | "Now the settler tries to cheat. It sends the real proof with one unit moved from D to E. The contract refuses it, and the failed transaction stays on the ledger for anyone to see." |
 | 5 | 1:14 to 1:36 | Clearing price, fills, result card | "The honest proof clears at 0.99. A, B and C fill in full. D gets the last 150 of the 400 it asked for. The issuer receives 990 test USDC, and all ten checks pass." |
 | 6 | 1:36 to 1:54 | Auditor page: 8 of 8 match | "The auditor decrypts every bid and matches it to its on-chain commitment. Eight of eight. The public never gets the losing bids." |
-| 7 | 1:54 to 2:20 | Home page, "Who sees what" | "The limits. This is testnet and unaudited. The settler sees the bids after close, but can't change the result without the proof failing. That relies on an honest trusted setup: ours is local, and production needs a public ceremony. Payments and holdings are public. We keep the book private." |
+| 7 | 1:54 to 2:20 | Home page, "Who sees what" | "The limits. This is testnet and unaudited. The settler can open every bid, but can't change the result without the proof failing. That relies on an honest trusted setup: ours is local, and production needs a public ceremony. Payments and holdings are public. We keep the book private." |
 | 8 | 2:20 to 2:40 | Home page, "Why it is different", then the repo | "Most sealed auctions pick one winner. A tranche needs many. The code, the tests and a one-line check against testnet are all in the repo." |
 
 ## If testnet is slow that day
