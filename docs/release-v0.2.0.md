@@ -1,5 +1,7 @@
 Second build of Tranche. Stellar **testnet only**, not audited. The contracts, circuits and verifiers are the same as v0.1.0, so the canonical testnet deployment is unchanged. This release is the web app only.
 
+The v0.2.0 tag was made on 19 December 2026. These landed on main on 20 December, after the tag, and are live on the site: new look, wallet chooser, auditor export, auditor key field, settler on an empty round, fill label, clearing old saved state, screenshots and the evidence page. The 99 tests are counted on main. For the latest code, use main.
+
 **What changed since v0.1.0**
 - **Wallets, testnet only.** Only Varial (formerly Freighter), xBull and Albedo are offered. A wallet on another network is refused on connect and before every signature, and every signature is checked against the testnet passphrase. Errors are one plain sentence each.
 - **Investor page.** It says when no round is open, and whether it shows your desk round or the public showcase round.
@@ -25,7 +27,7 @@ Second build of Tranche. Stellar **testnet only**, not audited. The contracts, c
 - verifier_bid `CCL3IOPF4LFAMJ6ZY4JE2FXRPUOMTV67HSELMVQ5AUJFZGOK2JZFPZUO`
 - verifier_clear `CBMACGUUKZZ2ZIK4PPLTUZAXT3UOUHJSJFXFKG2CK55VAK7PJ6O3DFVH`
 
-**Checks at this tag**
+**Checks on main**
 - `npm run verify`: 19/19 against round 5
 - Tests: 56 JS, 10 circuit, 33 Rust (CI on main, 20 Dec)
 
