@@ -29,6 +29,6 @@ Second build of Tranche. Stellar **testnet only**, not audited. The contracts, c
 - `npm run verify`: 19/19 against round 5
 - Tests: 56 JS, 10 circuit, 33 Rust (CI on main, 20 Dec)
 
-**Not tested:** real xBull and Albedo accounts, the real Varial extension, and wallet signing on a phone. Our test machine can't reach those wallet sites. A stand-in Varial was used for the signing path.
+**Not tested:** real xBull and Albedo accounts, the real Varial extension, and wallet signing on a phone. Our test machine can't reach those wallet sites. A stand-in Varial was used for the signing path. Update, 22 December: one bid was placed with a real Albedo wallet, [`be08e910…`](https://stellar.expert/explorer/testnet/tx/be08e910170303adaa640511f70bb27e3a88e01bb61bb5c090a3cd6c73600e31).
 
 **Known limits:** same as v0.1.0. The settler sees bids in the clear after close, the trusted setup is local, and eligibility is an allowlist, not KYC. See `docs/threat-model.md` and `SECURITY.md`.

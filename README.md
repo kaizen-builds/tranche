@@ -93,6 +93,7 @@ The site is static and holds no keys. Every key is generated in your browser, fo
 | A cheating settler is refused on-chain | [Failed finalize tx `22dd89b7…`](https://stellar.expert/explorer/testnet/tx/22dd89b72011be02f2019cb2648a48f8a7be507e52e6587151a9da67470f8ad5) (real proof sent with one allocation changed, `BadProof`) |
 | Testnet slow? A labelled replay | [Verified replay](https://tranche-pi.vercel.app/#/run?replay=1) of round 5: "Replay, not live", sends nothing, re-reads every recorded tx and the round's result on testnet (7 checks, `app/test/replay.test.ts`) |
 | The auditor can open every bid | [Auditor page](https://tranche-pi.vercel.app/#/auditor) on the public demo book (8 of 8 match their commitments); [e2e log](evidence/e2e-audit-demo-book.txt) |
+| A real wallet can bid | [Sealed bid `be08e910…`](https://stellar.expert/explorer/testnet/tx/be08e910170303adaa640511f70bb27e3a88e01bb61bb5c090a3cd6c73600e31) signed by hand with an **Albedo** wallet on the live site ([details](docs/evidence.md#a-bid-from-a-real-wallet-albedo)) |
 | Deployment and round 5 are as claimed | [`npm run verify` output](evidence/verify-output.txt), 19 checks |
 | Fresh contracts, fresh accounts | [`npm run e2e -- --fresh` output](evidence/e2e-testnet-fresh.txt), 10 of 10 checks |
 | Tests pass on every push | [CI](https://github.com/kaizen-builds/tranche/actions/workflows/ci.yml) |
@@ -233,6 +234,7 @@ are present, and otherwise deploys fresh contracts. Env var names are in [.env.e
 - Testnet only and unaudited. tTBILL and demo USDC are test assets that this project issues itself.
 - **KYC is manual:** the issuer approves addresses by hand after its own off-chain checks. The allowlist
   sits behind `is_eligible`, so an identity registry or a KYC partner can replace it. Not built yet.
+- **Real wallets:** one bid was placed by hand with Albedo. The real Varial and xBull wallets have not been tested.
 - **No users yet:** no pilots, interviews or letters. The market page says so.
 - **The settler sees the bid openings** after close. It can't change the result without the clearing
   proof failing on-chain, assuming an honest trusted setup, and verifiable encryption guarantees it can open every accepted bid. Hiding bids from

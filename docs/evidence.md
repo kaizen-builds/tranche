@@ -61,6 +61,23 @@ E to H pay nothing and get their escrow back. Total: 990 USDC to the issuer.
 issuer received exactly 990, each investor paid exactly 0.99 per unit.
 [Saved output](../evidence/verify-output.txt).
 
+## A bid from a real wallet (Albedo)
+
+This one is separate from round 5. On 22 December 2026 a bid was placed by hand on the live site with an **Albedo** wallet,
+in round 3 of an issuer desk opened in the browser. It is not a Varial bid.
+
+| What | On testnet |
+|---|---|
+| Bid transaction, succeeded | [`be08e910…`](https://stellar.expert/explorer/testnet/tx/be08e910170303adaa640511f70bb27e3a88e01bb61bb5c090a3cd6c73600e31) |
+| Bidder, and the only signer | [`GACUESTN…JI2Y`](https://stellar.expert/explorer/testnet/account/GACUESTNA22VZYMVHL7DZKFKVHZXRIPU6VZIH2UKCXN23TFAEFF2JI2Y) |
+| Book, same contract code and verifiers as the main book | [`CA7DWOSM…D3JY`](https://stellar.expert/explorer/testnet/contract/CA7DWOSM25CW35NEAIDOMMGQE2TCB5IFGRTNU223HNSHQO7IBEZFD3JY) |
+| Stored for the bid | A commitment and a 200 USDC escrow. No price, no quantity |
+| Network fee charged | 69.67 XLM (testnet) |
+
+The chain records the signing key, not the name of the wallet app, so "Albedo" is our label. The account's history
+fits a connected wallet: it signed its own USDC trustline, which the site's demo keys do together with the desk. This proves the bid
+was signed and accepted. It makes no claim that round 3 was cleared or settled.
+
 ## Replay
 
 If testnet's faucet is slow, the [Run page](https://tranche-pi.vercel.app/#/run?replay=1) offers a **verified
